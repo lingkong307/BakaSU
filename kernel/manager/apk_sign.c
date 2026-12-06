@@ -32,6 +32,7 @@ struct sdesc {
 };
 
 static apk_sign_key_t apk_sign_keys[] = {
+    { EXPECTED_SIZE_CUSTOM, EXPECTED_HASH_CUSTOM }, /* Custom built-in */
     { EXPECTED_SIZE_BAKASU, EXPECTED_HASH_BAKASU }, /* Baka-SU/BakaSU */
 #ifdef CONFIG_KSU_MULTI_MANAGER_SUPPORT
     { EXPECTED_SIZE_OFFICIAL, EXPECTED_HASH_OFFICIAL }, // tiann/KernelSU

@@ -18,4 +18,9 @@ typedef struct {
     const char *sha256;
 } apk_sign_key_t;
 
+// Custom built-in manager (self-signed, built into this kernel)
+#define EXPECTED_SIZE_CUSTOM 861
+#define EXPECTED_HASH_CUSTOM "60805d4e207f3b717309736455ac3632a199e2714e57df48146e3c1f9c99e696"
+#define KSU_MANAGER_PACKAGE "ejyrc.anony.pzqrd"
+
 #endif /* MANAGER_SIGN_H */
