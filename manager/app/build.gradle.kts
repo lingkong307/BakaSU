@@ -40,7 +40,7 @@ val isReleaseTask =
     project.gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
 
 android {
-    namespace = "org.bakasu.bakasu"
+    namespace = "ejyrc.anony.pzqrd"
 
     buildTypes {
         debug {
@@ -148,7 +148,7 @@ android {
         }
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64", "armeabi-v7a", "riscv64")
+            abiFilters += listOf("arm64-v8a")
         }
     }
 

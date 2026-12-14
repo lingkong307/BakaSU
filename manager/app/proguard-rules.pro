@@ -44,4 +44,23 @@
 -keep class com.yalantis.ucrop** { *; }
 -keep interface com.yalantis.ucrop** { *; }
 
--keep interface org.bakasu.rootService.** { *; }
+-keep interface ejyrc.anony.rootService.** { *; }
+
+# JNI bridge: native side resolves symbols by class/method name, must not be renamed
+-keep class ejyrc.anony.pzqrd.Natives { *; }
+-keep class ejyrc.anony.pzqrd.Natives$* { *; }
+
+# WebView JS bridge: method names are exposed to web pages
+-keepclassmembers class ejyrc.anony.pzqrd.ui.webui.** {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepclassmembers class ejyrc.anony.pzqrd.ui.component.GithubMarkdown {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Keep annotated members and serialization metadata
+-keepattributes *Annotation*, InnerClasses, EnclosingMethod, Signature
+-keep class ejyrc.anony.pzqrd.** {
+    @androidx.annotation.Keep <fields>;
+    @androidx.annotation.Keep <methods>;
+}

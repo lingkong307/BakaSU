@@ -27,7 +27,7 @@
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
     <application
-        android:name=".KernelSUApplication"
+        android:name=".PzqrdApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -42,7 +42,7 @@
         android:theme="@style/Theme.KernelSU"
         tools:targetApi="34"
         android:directBootAware="true"
-        android:zygotePreloadName="org.bakasu.bakasu.magica.AppZygotePreload">
+        android:zygotePreloadName="ejyrc.anony.pzqrd.svc.AppZygotePreload">
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -82,7 +82,7 @@
 
                 <data
                     android:host="action"
-                    android:scheme="ksu" />
+                    android:scheme="aiqx" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -91,7 +91,7 @@
 
                 <data
                     android:host="webui"
-                    android:scheme="ksu" />
+                    android:scheme="aiqx" />
             </intent-filter>
         </activity>
         <!-- 切换图标 -->
@@ -154,7 +154,7 @@
         </provider>
 
         <service
-            android:name=".magica.MagicaService"
+            android:name=".svc.CoreService"
             android:directBootAware="true"
             android:exported="false"
             android:isolatedProcess="true"
@@ -166,7 +166,7 @@
             android:foregroundServiceType="dataSync" />
 
         <receiver
-            android:name=".magica.BootCompletedReceiver"
+            android:name=".svc.BootCompletedReceiver"
             android:directBootAware="true"
             android:enabled="false"
             android:exported="false">
@@ -175,7 +175,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
             <intent-filter>
-                <action android:name="org.bakasu.bakasu.magica.LAUNCH" />
+                <action android:name="xm.qs.qu.svc.LAUNCH" />
             </intent-filter>
         </receiver>
     </application>

@@ -1,0 +1,35 @@
+package ejyrc.anony.pzqrd.domain.usecase
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import ejyrc.anony.pzqrd.data.download.DownloadRepository
+import ejyrc.anony.pzqrd.domain.model.DownloadState
+import ejyrc.anony.pzqrd.domain.model.ExpectedFile
+import ejyrc.anony.pzqrd.domain.model.ManagerUpdateInfo
+import ejyrc.anony.pzqrd.domain.model.ModuleReleaseAsset
+
+class EnqueueDownloadUseCase(private val repository: DownloadRepository) {
+    operator fun invoke(url: String, fileName: String, expected: ExpectedFile? = null): Int = repository.enqueue(url, fileName, expected)
+}
+
+class EnqueueManagerUpdateUseCase(private val repository: DownloadRepository) {
+    operator fun invoke(update: ManagerUpdateInfo): Int = repository.enqueueManagerUpdate(update)
+}
+
+class ObserveDownloadUseCase(private val repository: DownloadRepository) {
+    operator fun invoke(id: Int): Flow<DownloadState?> = repository.downloads.map { it[id] }
+}
+
+class ObserveAssetDownloadUseCase(private val repository: DownloadRepository) {
+    operator fun invoke(asset: ModuleReleaseAsset): Flow<DownloadState?> = repository.downloads.map { find(it, asset) }.distinctUntilChanged()
+
+    fun current(asset: ModuleReleaseAsset): DownloadState? = find(repository.downloads.value, asset)
+
+    private fun find(downloads: Map<Int, DownloadState>, asset: ModuleReleaseAsset): DownloadState? {
+        if (asset.verificationRequired && asset.expected == null) return null
+        return downloads.values.lastOrNull {
+            it.url == asset.downloadUrl && if (asset.expected == null) it.expected == null else asset.expected.sameAs(it.expected)
+        }
+    }
+}

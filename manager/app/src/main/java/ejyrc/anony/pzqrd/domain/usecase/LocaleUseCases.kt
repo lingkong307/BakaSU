@@ -1,0 +1,16 @@
+package ejyrc.anony.pzqrd.domain.usecase
+
+import android.content.Context
+import ejyrc.anony.pzqrd.data.settings.LocaleRepository
+
+class ApplyLanguageUseCase(private val repository: LocaleRepository) {
+    operator fun invoke(context: Context): Context = repository.applyLanguage(context)
+}
+
+class IsSystemLanguageSettingsUseCase(private val repository: LocaleRepository) {
+    operator fun invoke(): Boolean = repository.isSystemLanguageSettings()
+}
+
+class LaunchSystemLanguageSettingsUseCase(private val repository: LocaleRepository) {
+    operator fun invoke(context: Context) = repository.launchSystemLanguageSettings(context)
+}
