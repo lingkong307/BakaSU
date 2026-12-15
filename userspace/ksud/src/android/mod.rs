@@ -3,7 +3,7 @@ mod debug;
 mod dynamic_manager;
 mod feature;
 mod hot_install;
-mod init_event;
+pub(crate) mod init_event;
 mod ksucalls;
 mod late_load;
 mod module;

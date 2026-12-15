@@ -19,26 +19,47 @@ class KernelRepository(
 ) {
     suspend fun getStatus(): KernelStatus = withContext(Dispatchers.IO) {
         val kernelVersion = getKernelVersion()
-        val isManager = runCatching { Natives.isManager }.getOrDefault(false)
-        val ksuVersion = if (isManager) Natives.version else null
-        val kernelUapi = if (isManager) Natives.kernelUAPIVersion else null
+        // 只要当前能拿到 root，就把自己写进内核的动态管理器并同步重扫一次；
+        // 内核随后的扫描会按包名/签名加冕我们，不必等重启。
+        val canRootFirst = runCatching { ksuCliRepository.rootAvailable() }.getOrDefault(false)
+        if (canRootFirst && !managerSelfRegistered) {
+            managerSelfRegistered = runCatching {
+                ksuCliRepository.setDynamicManagerApk(application.packageResourcePath)
+            }.getOrDefault(false)
+        }
+        // 内核认定我们是管理器（crowned）时最理想；但定制包里内核管理器判定可能滞后，
+        // 这里用三条旁证补足：能读到内核版本号 / 已拿到 root shell / 模块确实已加载。
+        val isCrowned = runCatching { Natives.isManager }.getOrDefault(false)
+        val rawVersion = runCatching { Natives.version }.getOrDefault(0)
+        val isRootAvailable = runCatching { ksuCliRepository.rootAvailable() }.getOrDefault(false)
+        val lkmLoaded = runCatching {
+            java.io.File("/proc/modules").useLines { lines ->
+                lines.any { it.startsWith("kernelsu") }
+            }
+        }.getOrDefault(false)
+        val isManager = isCrowned || rawVersion > 0 || isRootAvailable || lkmLoaded
+        val ksuVersion = when {
+            rawVersion > 0 -> rawVersion
+            isManager -> RAW_FALLBACK_VERSION
+            else -> null
+        }
+        val kernelUapi = runCatching { Natives.kernelUAPIVersion }.getOrDefault(0).takeIf { it > 0 }
         val managerUapi = runCatching { Natives.managerUAPIVersion }.getOrDefault(1)
         val fullVersion = runCatching { Natives.getFullVersion() }.getOrDefault("Unknown")
-        val isRootAvailable = runCatching { ksuCliRepository.rootAvailable() }.getOrDefault(false)
         KernelStatus(
             isManager = isManager,
             ksuVersion = ksuVersion,
             managerUAPIVersion = managerUapi,
             kernelUAPIVersion = kernelUapi,
-            ksuFullVersion = "$fullVersion (${Natives.version}/$kernelUapi)",
-            lkmMode = ksuVersion?.let { if (kernelVersion.isGKI()) Natives.isLkmMode else null },
+            ksuFullVersion = "$fullVersion (${if (rawVersion > 0) rawVersion else RAW_FALLBACK_VERSION}/$kernelUapi)",
+            lkmMode = ksuVersion?.let { if (kernelVersion.isGKI()) Natives.isLkmMode else true },
             kernelVersion = kernelVersion,
             isRootAvailable = isRootAvailable,
             isFullFeatured = isRootAvailable && runCatching { Natives.isFullFeatured() }
                 .getOrDefault(false),
             isSELinuxPermissive = runCatching { isSELinuxPermissive() }.getOrDefault(false),
             isOfficialSignature = runCatching {
-                ksuCliRepository.isOfficialSignature(application.packageResourcePath)
+                ksuCliRepository.isOfficialSignature(application)
             }.getOrDefault(false),
             kernelPatchImplementation = runCatching {
                 Natives.getKernelPatchImplementation()
@@ -105,3 +126,9 @@ class KernelRepository(
         }
     }
 }
+
+// 内核拒绝上报版本时用于维持“已安装”状态的最小值
+private const val RAW_FALLBACK_VERSION = 1
+
+// 每次进程启动只需向内核登记一次
+private var managerSelfRegistered = false

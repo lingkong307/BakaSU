@@ -16,6 +16,8 @@ class ManagerUpdateRepository(
 ) {
     private companion object {
         const val UPDATE_CALL_TIMEOUT_SECONDS = 8L
+        // 定制包永久关闭升级检查
+        const val UPDATE_CHECK_ENABLED = false
         const val TAG = "ManagerUpdateRepository"
         const val REPOSITORY = "Baka-SU/BakaSU"
         const val WORKFLOW_FILE = "build-manager.yml"
@@ -35,6 +37,8 @@ class ManagerUpdateRepository(
     private val commitCountLinkPattern = Regex("""[?&]page=(\d+)>; rel="last"""")
 
     suspend fun checkStableUpdate(): ManagerUpdateInfo? = withContext(Dispatchers.IO) {
+        // 定制包不谈“官方版升级”：既避免联网暴露指纹，也避免被官方包覆盖
+        if (!UPDATE_CHECK_ENABLED) return@withContext null
         val supportedAbis = Build.SUPPORTED_ABIS.toList()
         val release = requestJson("https://api.github.com/repos/$REPOSITORY/releases/latest")
             ?: return@withContext null
@@ -62,6 +66,7 @@ class ManagerUpdateRepository(
     }
 
     suspend fun checkBetaUpdate(): ManagerUpdateInfo? = withContext(Dispatchers.IO) {
+        if (!UPDATE_CHECK_ENABLED) return@withContext null
         val supportedAbis = Build.SUPPORTED_ABIS.toList()
         val currentVersionCode = BuildConfig.VERSION_CODE
         val workflowRuns = requestJson(

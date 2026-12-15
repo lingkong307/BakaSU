@@ -922,6 +922,14 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             }
         }
 
+        // 修补是在 root 环境下执行的：顺手把当前安装的管理器登记进内核并强制重扫一次，
+        // 这样不用等下次开机扫描就能被加冕，避免管理器一直显示“未安装”。
+        #[cfg(target_os = "android")]
+        {
+            println!("- Registering manager with kernel");
+            crate::android::init_event::register_manager_from_apk();
+        }
+
         #[cfg(target_os = "android")]
         let should_write_output = patch_file || !flash || out_name.is_some() || out.is_some();
         #[cfg(not(target_os = "android"))]

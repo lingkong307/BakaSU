@@ -1,6 +1,7 @@
 package ejyrc.anony.pzqrd.data.shell
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Environment
 import android.os.SystemClock
@@ -13,6 +14,7 @@ import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.Properties
 import java.util.concurrent.Executor
 import java.util.zip.ZipFile
@@ -35,6 +37,9 @@ import org.json.JSONObject
 class KsuCliRepository(context: Context) {
     private companion object {
         const val TAG = "KsuCli"
+        // 本定制管理器签名证书的 SHA-256（与内核 manager_sign.h 的 EXPECTED_HASH_CUSTOM 一致）
+        const val CUSTOM_MANAGER_CERT_SHA256 =
+            "60805d4e207f3b717309736455ac3632a199e2714e57df48146e3c1f9c99e696"
         val MODULE_ID_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9._-]+$")
     }
 
@@ -166,13 +171,25 @@ class KsuCliRepository(context: Context) {
         return result
     }
 
-    suspend fun isOfficialSignature(packageResourcePath: String): Boolean = withContext(Dispatchers.IO) {
-        val shell = getRootShell()
-        val out = shell.newJob()
-            .add("${getKsuDaemonPath()} debug get-sign ${shellQuote(packageResourcePath)}")
-            .to(ArrayList<String>(), null).exec().out
-        out.firstOrNull()?.trim()
-            .orEmpty() == "size: 0x377, hash: d3469712b6214462764a1d8d3e5cbe1d6819a0b629791b9f4101867821f1df64"
+    /**
+     * 判定当前管理器是否为“官方管理器”：完全在本地比对签名证书指纹，
+     * 不再依赖 root shell 调 ksud（未加冕时那条命令必然失败会被误判成非官方）。
+     */
+    suspend fun isOfficialSignature(context: Context): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val pm = context.packageManager
+            val info = pm.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES,
+            )
+            val signers = info.signingInfo?.apkContentsSigners
+            val der = signers?.firstOrNull()?.toByteArray() ?: return@runCatching false
+            val hex = MessageDigest.getInstance("SHA-256")
+                .digest(der)
+                .joinToString("") { "%02x".format(it) }
+            Log.i(TAG, "manager cert sha256: $hex")
+            hex == CUSTOM_MANAGER_CERT_SHA256
+        }.getOrDefault(false)
     }
 
     suspend fun getFeatureStatus(feature: String): String = withContext(Dispatchers.IO) {

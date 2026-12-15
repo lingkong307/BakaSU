@@ -270,7 +270,7 @@ fn find_manager_apk() -> Option<String> {
     None
 }
 
-fn register_manager_from_apk() {
+pub(crate) fn register_manager_from_apk() {
     let Some(apk) = find_manager_apk() else {
         warn!("manager apk not found under /data/app");
         return;
