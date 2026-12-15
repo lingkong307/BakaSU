@@ -59,8 +59,22 @@ class DiagnosticsCollector(private val context: Context) {
         val hash = Regex("hash: ?([0-9a-fA-F]{128})")
             .find(signLine)?.groupValues?.getOrNull(1)
 
+        // 即使取不到签名（例如 APK 带 v3 块），也要走 set-apk 让内核自己读签名
         if (size == null || hash == null) {
-            sb.appendLine("! 解析签名失败，跳过 set")
+            sb.appendLine("! 解析签名失败，跳过 set，继续 set-apk")
+            runCatching {
+                ksuCli.runRootCommands(
+                    listOf(
+                        "echo '===== set-apk'",
+                        "/data/adb/ksud kernel dynamic-manager set-apk '$apk' 2>&1",
+                        "echo '===== get'",
+                        "/data/adb/ksud kernel dynamic-manager get --internal true 2>&1",
+                        "echo '===== crowning'",
+                        "dmesg 2>/dev/null | grep -iE 'Crowning|manager pkg' | tail -10",
+                        "echo '===== done'",
+                    ),
+                ).forEach { sb.appendLine(it) }
+            }.onFailure { sb.appendLine("repair cmds failed: " + it.message) }
         } else {
             val cmds = listOf(
                 "echo '===== set size=$size'",
