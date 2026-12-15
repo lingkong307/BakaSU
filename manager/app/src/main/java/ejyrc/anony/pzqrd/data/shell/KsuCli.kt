@@ -3,6 +3,7 @@ package ejyrc.anony.pzqrd.data.shell
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
 import android.system.Os
@@ -178,11 +179,13 @@ class KsuCliRepository(context: Context) {
     suspend fun isOfficialSignature(context: Context): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val pm = context.packageManager
-            val info = pm.getPackageInfo(
-                context.packageName,
-                PackageManager.GET_SIGNING_CERTIFICATES,
-            )
-            val signers = info.signingInfo?.apkContentsSigners
+            val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                    .signingInfo?.apkContentsSigners
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+            }
             val der = signers?.firstOrNull()?.toByteArray() ?: return@runCatching false
             val hex = MessageDigest.getInstance("SHA-256")
                 .digest(der)
