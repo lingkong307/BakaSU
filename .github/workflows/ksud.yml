@@ -67,7 +67,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: ksud-${{ inputs.target }}
+          prefix-key: ksud2-${{ inputs.target }}
           workspaces: userspace/ksud
           cache-directories: userspace/ksuinit/target
           cache-targets: true
