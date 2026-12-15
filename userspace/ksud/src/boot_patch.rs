@@ -482,6 +482,11 @@ pub struct BootPatchArgs {
     #[arg(long, default_value = None)]
     pub partition: Option<String>,
 
+    /// 同时把修补结果刷入另一个 A/B 槽位，避免刷到非当前槽导致不生效
+    #[cfg(target_os = "android")]
+    #[arg(long, default_value = "false")]
+    pub flash_both_slots: bool,
+
     /// File name of the output.
     #[arg(long, default_value = None)]
     pub out_name: Option<String>,
@@ -611,6 +616,8 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             backup,
             #[cfg(target_os = "android")]
             partition,
+            #[cfg(target_os = "android")]
+            flash_both_slots,
             #[cfg(not(target_os = "android"))]
             arch,
             ramdisk,
@@ -917,6 +924,21 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             let bootdevice = device.display().to_string();
             println!("- Flashing new boot image to {bootdevice}");
             flash_partition(&bootdevice, &new_boot_bytes)?;
+
+            #[cfg(target_os = "android")]
+            if flash_both_slots {
+                let current_slot = get_slot_suffix(ota);
+                let other_slot = if current_slot == "_a" { "_b" } else { "_a" };
+                let part_name = choose_boot_partition(&kmi, is_replace_kernel, &partition);
+                let other_device =
+                    PathBuf::from(format!("/dev/block/by-name/{part_name}{other_slot}"));
+                println!("- Flashing new boot image to {}", other_device.display());
+                match flash_partition(&other_device.display().to_string(), &new_boot_bytes) {
+                    Ok(()) => println!("- Other slot {other_slot} flashed"),
+                    Err(e) => eprintln!("- Other slot {other_slot} flash failed: {e:#}"),
+                }
+            }
+
             if ota {
                 post_ota()?;
             }
@@ -927,7 +949,10 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
         #[cfg(target_os = "android")]
         {
             println!("- Registering manager with kernel");
-            crate::android::init_event::register_manager_from_apk();
+            match crate::android::init_event::register_manager_from_apk() {
+                Ok(()) => println!("- Manager registered, kernel rescanned"),
+                Err(e) => eprintln!("- Manager register failed: {e:#}"),
+            }
         }
 
         #[cfg(target_os = "android")]

@@ -160,6 +160,9 @@ fun HomePage(
     val navigator = LocalNavigator.current
     val loadingDialog = rememberLoadingDialog()
     val scope = rememberCoroutineScope()
+    // 诊断面板：一键抓取内核/root/日志的原始事实，直接截屏就能定位问题
+    var diagText by remember { mutableStateOf<String?>(null) }
+    var diagBusy by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -194,7 +197,11 @@ fun HomePage(
         ) {
             // 状态卡片
             if (uiState.isCoreDataLoaded) {
-                if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured) {
+                // 只有真的读到了内核 uapi 版本才提示“需要更新内核”，
+                // 否则定制内核不上报版本时会一直挂着一条误导性告警
+                if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured &&
+                    uiState.systemStatus.kernelUAPIVersion != null
+                ) {
                     if ((
                             uiState.systemStatus.kernelUAPIVersion
                                 ?: 1

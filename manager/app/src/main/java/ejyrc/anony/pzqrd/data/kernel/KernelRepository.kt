@@ -51,12 +51,15 @@ class KernelRepository(
             ksuVersion = ksuVersion,
             managerUAPIVersion = managerUapi,
             kernelUAPIVersion = kernelUapi,
-            ksuFullVersion = "$fullVersion (${if (rawVersion > 0) rawVersion else RAW_FALLBACK_VERSION}/$kernelUapi)",
-            lkmMode = ksuVersion?.let { if (kernelVersion.isGKI()) Natives.isLkmMode else true },
+            ksuFullVersion = "$fullVersion (${if (rawVersion > 0) rawVersion else RAW_FALLBACK_VERSION}/" +
+                "${kernelUapi ?: "未上报"})",
+            lkmMode = if (lkmLoaded) true else runCatching { Natives.isLkmMode }.getOrDefault(false),
             kernelVersion = kernelVersion,
             isRootAvailable = isRootAvailable,
-            isFullFeatured = isRootAvailable && runCatching { Natives.isFullFeatured() }
-                .getOrDefault(false),
+            // 读不到内核 uapi 时无法判定是否“功能完整”，不要弹出误导性的“需要更新内核”
+            isFullFeatured = isRootAvailable && (
+                kernelUapi == null || runCatching { Natives.isFullFeatured() }.getOrDefault(false)
+                ),
             isSELinuxPermissive = runCatching { isSELinuxPermissive() }.getOrDefault(false),
             isOfficialSignature = runCatching {
                 ksuCliRepository.isOfficialSignature(application)

@@ -746,6 +746,7 @@ sealed class FlashIt : Parcelable {
         val enableAdb: Boolean = false,
         val forceBackup: Boolean = false,
         val flash: Boolean = false,
+        val flashBothSlots: Boolean = false,
     ) : FlashIt()
 
     data class FlashModule(val uri: String) : FlashIt()
@@ -793,6 +794,7 @@ private suspend fun flashIt(
             enableAdb = flashIt.enableAdb,
             forceBackup = flashIt.forceBackup,
             flash = flashIt.flash,
+            flashBothSlots = flashIt.flashBothSlots,
         )
 
         is FlashIt.FlashModule -> FlashOperation.Module(flashIt.uri)

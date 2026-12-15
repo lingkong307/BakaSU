@@ -97,6 +97,7 @@ sealed interface Route :
         val enableAdb: Boolean = false,
         val forceBackup: Boolean = false,
         val flash: Boolean = false,
+        val flashBothSlots: Boolean = false,
     ) : Route {
         companion object {
             const val TYPE_BOOT = "boot"
@@ -116,6 +117,7 @@ sealed interface Route :
                 enableAdb: Boolean = false,
                 forceBackup: Boolean = false,
                 flash: Boolean = false,
+                flashBothSlots: Boolean = false,
             ) = Flash(
                 flashType = TYPE_BOOT,
                 bootUri = bootUri,
@@ -127,6 +129,7 @@ sealed interface Route :
                 enableAdb = enableAdb,
                 forceBackup = forceBackup,
                 flash = flash,
+                flashBothSlots = flashBothSlots,
             )
 
             fun module(uri: String) = Flash(TYPE_MODULE, uris = listOf(uri))

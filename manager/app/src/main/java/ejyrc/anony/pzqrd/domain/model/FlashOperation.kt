@@ -10,6 +10,7 @@ sealed interface FlashOperation {
         val enableAdb: Boolean = false,
         val forceBackup: Boolean = false,
         val flash: Boolean = false,
+        val flashBothSlots: Boolean = false,
     ) : FlashOperation
 
     data class Module(val uri: String) : FlashOperation

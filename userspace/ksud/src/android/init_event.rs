@@ -24,7 +24,7 @@ pub fn on_post_fs_data() -> Result<()> {
     // Make sure the kernel recognizes our randomly-named, self-signed manager:
     // push its real v2 signature into the dynamic-manager slot, which also
     // forces one extra synchronous manager scan inside the kernel.
-    register_manager_from_apk();
+    let _ = register_manager_from_apk();
 
     utils::umask(0);
 
@@ -270,24 +270,14 @@ fn find_manager_apk() -> Option<String> {
     None
 }
 
-pub(crate) fn register_manager_from_apk() {
-    let Some(apk) = find_manager_apk() else {
-        warn!("manager apk not found under /data/app");
-        return;
-    };
-    let (size, hash_str) = match crate::apk_sign::get_apk_signature(&apk) {
-        Ok(v) => v,
-        Err(e) => {
-            warn!("read manager apk signature failed: {e:#}");
-            return;
-        }
-    };
-    let Ok(hash) = <[u8; 64]>::try_from(hash_str.as_bytes()) else {
-        warn!("manager signature hash length is wrong: {hash_str}");
-        return;
-    };
-    match ksucalls::dynamic_manager_set_synchronous(size, hash) {
-        Ok(()) => info!("manager self-register ok: size={size} hash={hash_str}"),
-        Err(e) => warn!("manager self-register failed: {e:#}"),
-    }
+pub(crate) fn register_manager_from_apk() -> anyhow::Result<()> {
+    let apk = find_manager_apk().ok_or_else(|| anyhow::anyhow!("manager apk not found under /data/app"))?;
+    let (size, hash_str) = crate::apk_sign::get_apk_signature(&apk)
+        .with_context(|| format!("read manager apk signature failed: {apk}"))?;
+    let hash = <[u8; 64]>::try_from(hash_str.as_bytes())
+        .map_err(|_| anyhow::anyhow!("manager signature hash length is wrong: {hash_str}"))?;
+    ksucalls::dynamic_manager_set_synchronous(size, hash)
+        .with_context(|| format!("set dynamic manager failed (size={size})"))?;
+    info!("manager self-register ok: size={size} hash={hash_str}");
+    Ok(())
 }

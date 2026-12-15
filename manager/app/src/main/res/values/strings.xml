@@ -187,6 +187,8 @@
     <string name="install_force_backup_summary">Please make sure your selected boot image is a stock image</string>
     <string name="install_flash_after_patch">Flash after patching</string>
     <string name="install_flash_after_patch_summary">Write the patched image back to the selected partition instead of only saving it</string>
+    <string name="install_flash_both_slots">Flash both A/B slots</string>
+    <string name="install_flash_both_slots_summary">Write the patched image to both _a and _b partitions, so the change survives a slot switch</string>
     <string name="settings_uninstall">Uninstall</string>
     <string name="settings_uninstall_temporary">Uninstall temporarily</string>
     <string name="settings_uninstall_permanent">Uninstall permanently</string>

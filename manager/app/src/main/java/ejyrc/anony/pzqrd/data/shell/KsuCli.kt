@@ -166,6 +166,13 @@ class KsuCliRepository(context: Context) {
         return result
     }
 
+    /** 在 root shell 里顺序执行若干命令，逐条回收输出（诊断用）。 */
+    suspend fun runRootCommands(commands: List<String>): List<String> = withContext(Dispatchers.IO) {
+        val shell = getRootShell()
+        val out = shell.newJob().add(commands).to(ArrayList<String>(), null).exec().out
+        out.map { it.trimEnd() }
+    }
+
     fun clearDynamicManager(): Boolean {
         val result = execKsud("kernel dynamic-manager clear", true)
         Log.i(TAG, "clear dynamic manager result: $result")
@@ -457,6 +464,7 @@ class KsuCliRepository(context: Context) {
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
         flash: Boolean = false,
+        flashBothSlots: Boolean = false,
     ): Boolean {
         val resolver = context.contentResolver
 
@@ -535,6 +543,11 @@ class KsuCliRepository(context: Context) {
 
         partition?.let { part ->
             cmd += " --partition $part"
+        }
+
+        // 双槽同时刷入：另一个 A/B 槽位也写一遍，避免刷错槽后切换槽位不生效
+        if (flashBothSlots) {
+            cmd += " --flash-both-slots"
         }
 
         if (allowShell) {

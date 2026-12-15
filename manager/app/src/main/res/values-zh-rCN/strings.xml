@@ -569,6 +569,8 @@
     <string name="install_force_backup_summary">请确保你选择的 boot 镜像是原厂镜像</string>
     <string name="install_flash_after_patch">修补后刷入</string>
     <string name="install_flash_after_patch_summary">把修补好的镜像直接写回所选分区，而不是只保存到下载目录</string>
+    <string name="install_flash_both_slots">同时刷入 A/B 双槽位</string>
+    <string name="install_flash_both_slots_summary">把修补结果同时写进 _a 和 _b 两个分区，避免切槽后不生效</string>
     <string name="repo_add_repository">添加仓库</string>
     <string name="repo_configure">仓库设置</string>
     <string name="repo_api_type">API 格式</string>

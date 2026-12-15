@@ -131,6 +131,7 @@ class FlashRepository(
                         onStdout,
                         onStderr,
                         flash = operation.flash,
+                        flashBothSlots = operation.flashBothSlots,
                     )
 
                     is FlashOperation.Module -> ksuCliRepository.flashModule(

@@ -258,6 +258,7 @@ private fun LKMInstallPage(
     var enableAdb by remember { mutableStateOf(false) }
     var forceBackup by remember { mutableStateOf(false) }
     var flashAfterPatch by remember { mutableStateOf(false) }
+    var flashBothSlots by remember { mutableStateOf(false) }
     var partitionSelectionIndex by remember { mutableIntStateOf(0) }
     var hasCustomSelected by remember { mutableStateOf(false) }
     var advancedOptionsShown by remember { mutableStateOf(false) }
@@ -369,6 +370,8 @@ private fun LKMInstallPage(
                             enableAdb = enableAdb,
                             forceBackup = if (method is InstallMethod.SelectFile) forceBackup else false,
                             flash = method is InstallMethod.SelectFile && flashAfterPatch,
+                            flashBothSlots = method is InstallMethod.SelectFile &&
+                                flashAfterPatch && flashBothSlots,
                         ),
                     )
                 }
@@ -567,6 +570,22 @@ private fun LKMInstallPage(
                                 leadingContent = {
                                     Checkbox(
                                         checked = flashAfterPatch,
+                                        onCheckedChange = null,
+                                    )
+                                },
+                            )
+                        }
+
+                        item(visible = lkmInstallMethod is InstallMethod.SelectFile && flashAfterPatch) {
+                            SettingsBaseWidget(
+                                iconPlaceholder = false,
+                                selected = flashBothSlots,
+                                title = stringResource(id = R.string.install_flash_both_slots),
+                                description = stringResource(id = R.string.install_flash_both_slots_summary),
+                                onClick = { flashBothSlots = !flashBothSlots },
+                                leadingContent = {
+                                    Checkbox(
+                                        checked = flashBothSlots,
                                         onCheckedChange = null,
                                     )
                                 },
