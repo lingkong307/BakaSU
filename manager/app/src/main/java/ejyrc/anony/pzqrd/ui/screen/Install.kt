@@ -257,6 +257,7 @@ private fun LKMInstallPage(
     var allowShell by remember { mutableStateOf(false) }
     var enableAdb by remember { mutableStateOf(false) }
     var forceBackup by remember { mutableStateOf(false) }
+    var flashAfterPatch by remember { mutableStateOf(false) }
     var partitionSelectionIndex by remember { mutableIntStateOf(0) }
     var hasCustomSelected by remember { mutableStateOf(false) }
     var advancedOptionsShown by remember { mutableStateOf(false) }
@@ -367,6 +368,7 @@ private fun LKMInstallPage(
                             allowShell = allowShell,
                             enableAdb = enableAdb,
                             forceBackup = if (method is InstallMethod.SelectFile) forceBackup else false,
+                            flash = method is InstallMethod.SelectFile && flashAfterPatch,
                         ),
                     )
                 }
@@ -406,7 +408,8 @@ private fun LKMInstallPage(
 
     val canSelectPartition =
         lkmInstallMethod is InstallMethod.DirectInstall ||
-            lkmInstallMethod is InstallMethod.DirectInstallToInactiveSlot
+            lkmInstallMethod is InstallMethod.DirectInstallToInactiveSlot ||
+            (lkmInstallMethod is InstallMethod.SelectFile && flashAfterPatch)
 
     LazyColumn(
         modifier = modifier,
@@ -548,6 +551,22 @@ private fun LKMInstallPage(
                                 leadingContent = {
                                     Checkbox(
                                         checked = forceBackup,
+                                        onCheckedChange = null,
+                                    )
+                                },
+                            )
+                        }
+
+                        item(visible = lkmInstallMethod is InstallMethod.SelectFile) {
+                            SettingsBaseWidget(
+                                iconPlaceholder = false,
+                                selected = flashAfterPatch,
+                                title = stringResource(id = R.string.install_flash_after_patch),
+                                description = stringResource(id = R.string.install_flash_after_patch_summary),
+                                onClick = { flashAfterPatch = !flashAfterPatch },
+                                leadingContent = {
+                                    Checkbox(
+                                        checked = flashAfterPatch,
                                         onCheckedChange = null,
                                     )
                                 },

@@ -714,6 +714,19 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
         #[cfg(target_os = "android")]
         println!("- Bootdevice: {}", boot_image_file.display());
 
+        // When the user supplied an image (-b), --flash must write to the real
+        // partition block device, not back into the temporary file we parsed.
+        #[cfg(target_os = "android")]
+        let flash_device: Option<PathBuf> = if flash {
+            Some(if patch_file {
+                auto_boot_partition_path(&kmi, ota, is_replace_kernel, &partition)
+            } else {
+                boot_image_file.clone()
+            })
+        } else {
+            None
+        };
+
         // try extract bootctl
         #[cfg(target_os = "android")]
         let _ = assets::ensure_binaries(false);
@@ -900,9 +913,9 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
         drop(boot_image_data);
 
         #[cfg(target_os = "android")]
-        if flash {
-            println!("- Flashing new boot image");
-            let bootdevice = boot_image_file.display().to_string();
+        if let Some(device) = flash_device.as_ref() {
+            let bootdevice = device.display().to_string();
+            println!("- Flashing new boot image to {bootdevice}");
             flash_partition(&bootdevice, &new_boot_bytes)?;
             if ota {
                 post_ota()?;

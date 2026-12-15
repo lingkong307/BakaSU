@@ -436,6 +436,7 @@ class KsuCliRepository(context: Context) {
         onFinish: (Boolean, Int) -> Unit,
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
+        flash: Boolean = false,
     ): Boolean {
         val resolver = context.contentResolver
 
@@ -456,7 +457,8 @@ class KsuCliRepository(context: Context) {
             // no boot.img, use -f to flash
             " -f"
         } else {
-            " -b ${bootFile.absolutePath}"
+            // 选定镜像修补；用户勾选“修补后刷入”时再追加 -f，由 ksud 写回真实分区
+            " -b ${bootFile.absolutePath}" + if (flash) " -f" else ""
         }
 
         if (ota) {
@@ -531,10 +533,11 @@ class KsuCliRepository(context: Context) {
         bootFile?.delete()
         lkmFile?.delete()
 
-        // if boot uri is empty, it is direct install, when success, we should show reboot button
-        onFinish(bootUri == null && result.isSuccess, result.code)
+        // 直装，或“选定镜像 + 修补后刷入”，成功后都应提示重启并从内置资产更新 /data/adb
+        val flashed = bootUri == null || flash
+        onFinish(flashed && result.isSuccess, result.code)
 
-        if (bootUri == null && result.isSuccess) {
+        if (flashed && result.isSuccess) {
             install()
         }
 
