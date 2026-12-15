@@ -38,8 +38,11 @@ jobs:
       - name: Prepare LKM fies
         if: ${{ inputs.pack_lkm }}
         run: |
-          cp aarch64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/aarch64/
-          cp x86_64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/x86_64/
+          cp aarch64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/aarch64/ 2>/dev/null || true
+          cp x86_64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/x86_64/ 2>/dev/null || true
+          cp arm-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/arm/ 2>/dev/null || true
+          cp riscv64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/riscv64/ 2>/dev/null || true
+          ls -la userspace/ksud/bin/aarch64/ userspace/ksud/bin/x86_64/
 
       - name: Prepare ksuinit
         if: ${{ inputs.pack_ksuinit }}
