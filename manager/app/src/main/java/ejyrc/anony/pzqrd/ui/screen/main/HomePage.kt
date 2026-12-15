@@ -47,6 +47,7 @@ import androidx.compose.material.icons.twotone.TaskAlt
 import androidx.compose.material.icons.twotone.Tune
 import androidx.compose.material.icons.twotone.VolunteerActivism
 import androidx.compose.material.icons.twotone.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
@@ -58,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -79,7 +81,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +93,7 @@ import kotlinx.coroutines.withContext
 import ejyrc.anony.pzqrd.BuildConfig
 import ejyrc.anony.pzqrd.Natives.KernelPatchImplementation
 import ejyrc.anony.pzqrd.R
+import ejyrc.anony.pzqrd.data.diag.DiagnosticsCollector
 import ejyrc.anony.pzqrd.domain.model.HomeSystemInfo
 import ejyrc.anony.pzqrd.domain.model.KernelStatus
 import ejyrc.anony.pzqrd.domain.model.ManagerUpdateChannel
@@ -354,6 +359,8 @@ fun HomePage(
                     },
                 )
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            DiagnosticsEntryCard()
             Spacer(modifier = Modifier.height(10.dp))
             ManagerUpdateCard(uiState.stableManagerUpdate)
             ManagerUpdateCard(uiState.betaManagerUpdate)
@@ -916,5 +923,51 @@ private fun InfoCard(
                 description = systemInfo.metaModuleImplement,
             )
         }
+    }
+}
+
+@Composable
+private fun DiagnosticsEntryCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var collecting by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<String?>(null) }
+
+    SettingsBaseWidget(
+        icon = Icons.TwoTone.Info,
+        iconSize = 18.dp,
+        title = stringResource(R.string.diagnostics_title),
+        description = stringResource(R.string.diagnostics_summary),
+        onClick = {
+            if (collecting) return@SettingsBaseWidget
+            collecting = true
+            scope.launch {
+                report = runCatching {
+                    DiagnosticsCollector(context.applicationContext).collect()
+                }.getOrElse { "采集失败: " + it.message }
+                collecting = false
+            }
+        },
+    )
+
+    val text = report
+    if (text != null) {
+        AlertDialog(
+            onDismissRequest = { report = null },
+            confirmButton = {
+                TextButton(onClick = { report = null }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            title = { Text(stringResource(R.string.diagnostics_title)) },
+            text = {
+                Text(
+                    text = text,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+        )
     }
 }

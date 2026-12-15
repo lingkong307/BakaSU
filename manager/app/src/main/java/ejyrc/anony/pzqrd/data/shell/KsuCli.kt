@@ -169,7 +169,8 @@ class KsuCliRepository(context: Context) {
     /** 在 root shell 里顺序执行若干命令，逐条回收输出（诊断用）。 */
     suspend fun runRootCommands(commands: List<String>): List<String> = withContext(Dispatchers.IO) {
         val shell = getRootShell()
-        val out = shell.newJob().add(commands).to(ArrayList<String>(), null).exec().out
+        val job = commands.fold(shell.newJob()) { acc, cmd -> acc.add(cmd) }
+        val out = job.to(ArrayList<String>(), null).exec().out
         out.map { it.trimEnd() }
     }
 

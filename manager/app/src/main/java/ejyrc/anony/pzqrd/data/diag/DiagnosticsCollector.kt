@@ -59,7 +59,10 @@ class DiagnosticsCollector(private val context: Context) {
         sb.appendLine("isLkmMode=" + safe { Natives.isLkmMode })
         sb.appendLine("isFullFeatured=" + safe { Natives.isFullFeatured() })
         sb.appendLine("fullVersion=" + safe { Natives.getFullVersion() })
-        sb.appendLine("isOfficialSignature=" + safe { ksuCli.isOfficialSignature(context) })
+        // 挂起函数必须先在协程里取出来，不能塞进普通 lambda
+        val officialSignature = runCatching { ksuCli.isOfficialSignature(context) }
+            .getOrElse { "ERR: " + it.message }
+        sb.appendLine("isOfficialSignature=$officialSignature")
 
         sb.appendLine()
         sb.appendLine("# /proc/modules")
