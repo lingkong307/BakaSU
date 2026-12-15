@@ -473,6 +473,11 @@ class KsuCliRepository(context: Context) {
             }
         }
 
+        // 内置 ksuinit：显式传给 boot-patch，避免依赖 ksud 二进制内 rust_embed 是否打包了 ksuinit
+        copyBuiltinAsset(context, "ksuinit")?.let { initFile ->
+            cmd += " -i ${initFile.absolutePath}"
+        }
+
         if (lkmFile != null) {
             cmd += " -m ${lkmFile.absolutePath}"
         } else {
@@ -802,6 +807,15 @@ private fun pickBuiltinLkmAsset(context: Context, kmi: String?): String? {
     }
     return if (names.size == 1) names.first() else null
 }
+
+private fun copyBuiltinAsset(context: Context, name: String): File? = runCatching {
+    val file = File(context.cacheDir, name)
+    context.assets.open(name).use { input ->
+        file.outputStream().use { output -> input.copyTo(output) }
+    }
+    file.setExecutable(true, false)
+    file
+}.getOrNull()
 
 private fun copyBuiltinLkmAsset(context: Context, name: String): File? = runCatching {
     val file = File(context.cacheDir, name)
