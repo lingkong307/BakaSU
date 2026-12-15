@@ -22,6 +22,8 @@ class DiagnosticsCollector(private val context: Context) {
         "id",
         "getprop ro.boot.slot_suffix",
         "getprop ro.boot.verifiedbootstate",
+        "echo '===== module'",
+        "cat /proc/modules 2>&1 | grep -i kernelsu",
         "echo '===== files'",
         "ls -l /data/adb/ksud 2>&1",
         "ls /data/adb/ksu 2>&1",
@@ -29,11 +31,54 @@ class DiagnosticsCollector(private val context: Context) {
         "echo '===== ksud'",
         "/data/adb/ksud -V 2>&1",
         "echo '===== dmesg'",
-        "dmesg 2>/dev/null | grep -iE 'KernelSU|manager pkg|Crowning|crown|kernelsu|ksu fd' | tail -30",
-        "echo '===== ksud-log'",
-        "L=\$(ls -t /data/adb/ksu/log 2>/dev/null | head -1); [ -n \"\$L\" ] && tail -30 /data/adb/ksu/log/\$L",
+        "dmesg 2>/dev/null | grep -iE 'KernelSU|manager pkg|Crowning|crown' | tail -25",
+        "echo '===== dyn'",
+        "/data/adb/ksud kernel dynamic-manager get --internal true 2>&1",
         "echo '===== done'",
     )
+
+    /** 一键“强制加冕”：把本管理器的真实签名写进内核动态管理器并触发同步重扫。 */
+    suspend fun repair(): String = withContext(Dispatchers.IO) {
+        val sb = StringBuilder()
+        sb.appendLine("# 强制加冕")
+        val apk = context.packageResourcePath
+        sb.appendLine("apk=$apk")
+
+        val sign = runCatching {
+            ksuCli.runRootCommands(listOf("/data/adb/ksud debug get-sign '$apk' 2>&1"))
+        }.getOrElse {
+            sb.appendLine("read signature failed: " + it.message)
+            return@withContext sb.toString()
+        }
+        sb.appendLine("# get-sign")
+        sign.forEach { sb.appendLine(it) }
+
+        val signLine = sign.firstOrNull { it.contains("size") }.orEmpty()
+        val size = Regex("size: ?(0x[0-9a-fA-F]+|[0-9]+)")
+            .find(signLine)?.groupValues?.getOrNull(1)
+        val hash = Regex("hash: ?([0-9a-fA-F]{128})")
+            .find(signLine)?.groupValues?.getOrNull(1)
+
+        if (size == null || hash == null) {
+            sb.appendLine("! 解析签名失败，跳过 set")
+        } else {
+            val cmds = listOf(
+                "echo '===== set size=$size'",
+                "/data/adb/ksud kernel dynamic-manager set $size $hash 2>&1",
+                "echo '===== set-apk'",
+                "/data/adb/ksud kernel dynamic-manager set-apk '$apk' 2>&1",
+                "echo '===== get'",
+                "/data/adb/ksud kernel dynamic-manager get --internal true 2>&1",
+                "echo '===== crowning'",
+                "dmesg 2>/dev/null | grep -iE 'Crowning|manager pkg|Found new base.apk' | tail -10",
+                "echo '===== done'",
+            )
+            runCatching {
+                ksuCli.runRootCommands(cmds).forEach { sb.appendLine(it) }
+            }.onFailure { sb.appendLine("repair cmds failed: " + it.message) }
+        }
+        sb.toString()
+    }
 
     suspend fun collect(): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
@@ -41,14 +86,18 @@ class DiagnosticsCollector(private val context: Context) {
         sb.appendLine("# 神秘管理诊断 $now")
         sb.appendLine("pkg=" + context.packageName)
         runCatching {
-            val info = context.packageManager.getPackageInfo(
-                context.packageName,
-                0,
-            )
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
             sb.appendLine("ver=" + info.versionName + " (" + info.versionCode + ")")
         }
         sb.appendLine("device=" + Build.MANUFACTURER + " " + Build.MODEL + " / Android " + Build.VERSION.RELEASE)
         sb.appendLine("kernel=" + System.getProperty("os.version").orEmpty())
+
+        // 先放 root shell 采到的关键行（能读到内核模块和 dmesg 的部分）
+        sb.appendLine()
+        sb.appendLine("# root shell 采集（关键行在首屏）")
+        runCatching {
+            ksuCli.runRootCommands(rootCmds).forEach { sb.appendLine(it) }
+        }.onFailure { sb.appendLine("root shell failed: " + it.message) }
 
         sb.appendLine()
         sb.appendLine("# 内核接口 (JNI)")
@@ -59,26 +108,17 @@ class DiagnosticsCollector(private val context: Context) {
         sb.appendLine("isLkmMode=" + safe { Natives.isLkmMode })
         sb.appendLine("isFullFeatured=" + safe { Natives.isFullFeatured() })
         sb.appendLine("fullVersion=" + safe { Natives.getFullVersion() })
-        // 挂起函数必须先在协程里取出来，不能塞进普通 lambda
         val officialSignature = runCatching { ksuCli.isOfficialSignature(context) }
             .getOrElse { "ERR: " + it.message }
         sb.appendLine("isOfficialSignature=$officialSignature")
 
         sb.appendLine()
-        sb.appendLine("# /proc/modules")
+        sb.appendLine("# /proc/modules（应用身份直读）")
         runCatching {
             java.io.File("/proc/modules").useLines { lines ->
                 lines.filter { it.startsWith("kernelsu") }.forEach { sb.appendLine(it) }
             }
         }.onFailure { sb.appendLine("read /proc/modules failed: " + it.message) }
-
-        sb.appendLine()
-        sb.appendLine("# root shell 采集")
-        runCatching {
-            ksuCli.runRootCommands(rootCmds).forEach { sb.appendLine(it) }
-        }.onFailure {
-            sb.appendLine("root shell failed: " + it.message)
-        }
 
         sb.toString()
     }

@@ -693,4 +693,7 @@
     <string name="susfs_uid_filter_loading">Loading apps…</string>
     <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_summary">Collect kernel/manager facts and boot logs to find out why root is missing</string>
+    <string name="repair_title">Force crown manager</string>
+    <string name="repair_summary">Write this manager signature into the kernel dynamic manager and rescan now</string>
+    <string name="repair_running">Running…</string>
 </resources>

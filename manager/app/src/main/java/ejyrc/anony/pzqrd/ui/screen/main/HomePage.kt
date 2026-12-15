@@ -362,6 +362,8 @@ fun HomePage(
             Spacer(modifier = Modifier.height(10.dp))
             DiagnosticsEntryCard()
             Spacer(modifier = Modifier.height(10.dp))
+            RepairEntryCard()
+            Spacer(modifier = Modifier.height(10.dp))
             ManagerUpdateCard(uiState.stableManagerUpdate)
             ManagerUpdateCard(uiState.betaManagerUpdate)
             if (uiState.isBetaManagerUpdateCheckFailed) {
@@ -960,6 +962,56 @@ private fun DiagnosticsEntryCard() {
                 }
             },
             title = { Text(stringResource(R.string.diagnostics_title)) },
+            text = {
+                Text(
+                    text = text,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun RepairEntryCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<String?>(null) }
+
+    SettingsBaseWidget(
+        icon = Icons.TwoTone.Build,
+        iconSize = 18.dp,
+        title = stringResource(R.string.repair_title),
+        description = if (running) {
+            stringResource(R.string.repair_running)
+        } else {
+            stringResource(R.string.repair_summary)
+        },
+        onClick = {
+            if (running) return@SettingsBaseWidget
+            running = true
+            scope.launch {
+                report = runCatching {
+                    DiagnosticsCollector(context.applicationContext).repair()
+                }.getOrElse { "执行失败: " + it.message }
+                running = false
+            }
+        },
+    )
+
+    val text = report
+    if (text != null) {
+        AlertDialog(
+            onDismissRequest = { report = null },
+            confirmButton = {
+                TextButton(onClick = { report = null }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            title = { Text(stringResource(R.string.repair_title)) },
             text = {
                 Text(
                     text = text,
