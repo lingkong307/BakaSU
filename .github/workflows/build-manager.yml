@@ -98,6 +98,8 @@ jobs:
     with:
       target: ${{ matrix.target }}
       os: ${{ matrix.os }}
+      # rust-cache 会复用旧的 rust_embed 结果，导致新放入的 ksuinit/ko 资产不生效
+      use_cache: false
 
   build-manager:
     needs: [prepare]
