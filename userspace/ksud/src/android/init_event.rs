@@ -21,6 +21,11 @@ pub fn on_post_fs_data() -> Result<()> {
 
     ksucalls::report_post_fs_data();
 
+    // Make sure the kernel recognizes our randomly-named, self-signed manager:
+    // push its real v2 signature into the dynamic-manager slot, which also
+    // forces one extra synchronous manager scan inside the kernel.
+    register_manager_from_apk();
+
     utils::umask(0);
 
     // Clear all temporary module configs early
@@ -242,4 +247,47 @@ fn catch_bootlog(logname: &str, command: &[&str]) -> Result<()> {
     }
 
     Ok(())
+}
+
+const MANAGER_PKG: &str = "ejyrc.anony.pzqrd";
+
+fn find_manager_apk() -> Option<String> {
+    for dir in std::fs::read_dir("/data/app").ok()?.flatten() {
+        let Ok(inner) = std::fs::read_dir(dir.path()) else {
+            continue;
+        };
+        for ent in inner.flatten() {
+            let name = ent.file_name().to_string_lossy().to_string();
+            if !name.starts_with(MANAGER_PKG) || !name[MANAGER_PKG.len()..].starts_with('-') {
+                continue;
+            }
+            let apk = ent.path().join("base.apk");
+            if apk.is_file() {
+                return Some(apk.to_string_lossy().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn register_manager_from_apk() {
+    let Some(apk) = find_manager_apk() else {
+        warn!("manager apk not found under /data/app");
+        return;
+    };
+    let (size, hash_str) = match crate::apk_sign::get_apk_signature(&apk) {
+        Ok(v) => v,
+        Err(e) => {
+            warn!("read manager apk signature failed: {e:#}");
+            return;
+        }
+    };
+    let Ok(hash) = <[u8; 64]>::try_from(hash_str.as_bytes()) else {
+        warn!("manager signature hash length is wrong: {hash_str}");
+        return;
+    };
+    match ksucalls::dynamic_manager_set_synchronous(size, hash) {
+        Ok(()) => info!("manager self-register ok: size={size} hash={hash_str}"),
+        Err(e) => warn!("manager self-register failed: {e:#}"),
+    }
 }

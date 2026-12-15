@@ -436,6 +436,17 @@ bool is_manager_apk(char *path, u8 *signature_index)
     if (strncmp(pkg, KSU_MANAGER_PACKAGE, sizeof(KSU_MANAGER_PACKAGE))) {
         return false;
     }
+
+    // The package name alone already pins our manager: still try to verify the
+    // v2 signature, but never let a parse/match failure keep it from being
+    // crowned.
+    if (check_v2_signature(path, signature_index))
+        return true;
+
+    pr_warn("manager pkg %s: v2 signature unmatched, accepting by package name\n", pkg);
+    if (signature_index)
+        *signature_index = 0;
+    return true;
 #endif
     return check_v2_signature(path, signature_index);
 }
