@@ -94,6 +94,7 @@ import ejyrc.anony.pzqrd.BuildConfig
 import ejyrc.anony.pzqrd.Natives.KernelPatchImplementation
 import ejyrc.anony.pzqrd.R
 import ejyrc.anony.pzqrd.data.diag.DiagnosticsCollector
+import ejyrc.anony.pzqrd.data.diag.TraceCleaner
 import ejyrc.anony.pzqrd.domain.model.HomeSystemInfo
 import ejyrc.anony.pzqrd.domain.model.KernelStatus
 import ejyrc.anony.pzqrd.domain.model.ManagerUpdateChannel
@@ -363,6 +364,8 @@ fun HomePage(
             DiagnosticsEntryCard()
             Spacer(modifier = Modifier.height(10.dp))
             RepairEntryCard()
+            Spacer(modifier = Modifier.height(10.dp))
+            TraceCleanerCard()
             Spacer(modifier = Modifier.height(10.dp))
             ManagerUpdateCard(uiState.stableManagerUpdate)
             ManagerUpdateCard(uiState.betaManagerUpdate)
@@ -1012,6 +1015,79 @@ private fun RepairEntryCard() {
                 }
             },
             title = { Text(stringResource(R.string.repair_title)) },
+            text = {
+                Text(
+                    text = text,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun TraceCleanerCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<String?>(null) }
+    var cleaning by remember { mutableStateOf(false) }
+
+    SettingsBaseWidget(
+        icon = Icons.TwoTone.Block,
+        iconSize = 18.dp,
+        title = stringResource(R.string.trace_title),
+        description = if (running) {
+            stringResource(R.string.trace_running)
+        } else {
+            stringResource(R.string.trace_summary)
+        },
+        onClick = {
+            if (running) return@SettingsBaseWidget
+            running = true
+            cleaning = false
+            scope.launch {
+                report = runCatching {
+                    TraceCleaner(context.applicationContext).scan()
+                }.getOrElse { "扫描失败: " + it.message }
+                running = false
+            }
+        },
+    )
+
+    val text = report
+    if (text != null) {
+        AlertDialog(
+            onDismissRequest = { report = null },
+            confirmButton = {
+                TextButton(
+                    enabled = !cleaning,
+                    onClick = {
+                        if (!cleaning) {
+                            cleaning = true
+                            scope.launch {
+                                report = runCatching {
+                                    TraceCleaner(context.applicationContext).clean()
+                                }.getOrElse { "清理失败: " + it.message }
+                                cleaning = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(
+                        if (cleaning) stringResource(R.string.trace_running)
+                        else stringResource(R.string.trace_clean)
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { report = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.trace_title)) },
             text = {
                 Text(
                     text = text,

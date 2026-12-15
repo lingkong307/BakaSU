@@ -691,4 +691,8 @@
     <string name="repair_title">强制加冕</string>
     <string name="repair_summary">把本管理器的签名写进内核并立刻重扫，修掉「不认管理器 / 啥都干不了」</string>
     <string name="repair_running">正在执行…</string>
+    <string name="trace_title">痕迹扫描</string>
+    <string name="trace_summary">找出零宽字符目录与时间戳异常，并一键清掉检测工具判定的临时目录痕迹</string>
+    <string name="trace_running">处理中…</string>
+    <string name="trace_clean">清理</string>
 </resources>

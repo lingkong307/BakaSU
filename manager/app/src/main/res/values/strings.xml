@@ -696,4 +696,8 @@
     <string name="repair_title">Force crown manager</string>
     <string name="repair_summary">Write this manager signature into the kernel dynamic manager and rescan now</string>
     <string name="repair_running">Running…</string>
+    <string name="trace_title">Trace scan</string>
+    <string name="trace_summary">Find zero-width dirs and odd timestamps, then clean tmp traces flagged by detectors</string>
+    <string name="trace_running">Working…</string>
+    <string name="trace_clean">Clean</string>
 </resources>
