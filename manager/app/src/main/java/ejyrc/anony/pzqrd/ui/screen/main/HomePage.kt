@@ -982,7 +982,7 @@ private fun RepairEntryCard() {
     var report by remember { mutableStateOf<String?>(null) }
 
     SettingsBaseWidget(
-        icon = Icons.TwoTone.Build,
+        icon = Icons.TwoTone.Security,
         iconSize = 18.dp,
         title = stringResource(R.string.repair_title),
         description = if (running) {
