@@ -137,7 +137,7 @@ class ThemeConfig(
     var backgroundImageLoaded by mutableStateOf(false)
     var isThemeChanging by mutableStateOf(false)
     var isHighContrastMode by mutableStateOf(false)
-    private val _isEnableBlur = mutableStateOf(false)
+    private val _isEnableBlur = mutableStateOf(true)
     var isEnableBlur: Boolean
         get() = _isEnableBlur.value && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         set(value) {
@@ -460,8 +460,11 @@ private fun ThemeInitializer(
         themeConfig.dynamicPaletteStyle = themeRepository.loadDynamicPaletteStyle(
             themeConfig.dynamicColorSpec,
         )
-        themeConfig.isEnableBlur = settings.getBoolean("enable_blur", false)
-        themeConfig.bottomBarStyle = BottomBarStyle.fromOrdinal(settings.getInt("bottom_bar_style", 0))
+        // 定制包：模糊与悬浮底栏强制默认开启，且每次启动回写，避免旧配置关掉
+        themeConfig.isEnableBlur = true
+        settings.putBoolean("enable_blur", true)
+        themeConfig.bottomBarStyle = BottomBarStyle.FLOATING
+        settings.putInt("bottom_bar_style", BottomBarStyle.FLOATING.ordinal)
         cardConfig.load()
         backgroundManager.loadCustomBackground()
     }

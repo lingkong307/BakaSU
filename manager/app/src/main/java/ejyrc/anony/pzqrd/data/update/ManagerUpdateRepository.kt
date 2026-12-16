@@ -19,7 +19,7 @@ class ManagerUpdateRepository(
         // 定制包永久关闭升级检查
         const val UPDATE_CHECK_ENABLED = false
         const val TAG = "ManagerUpdateRepository"
-        const val REPOSITORY = "Baka-SU/BakaSU"
+        const val REPOSITORY = "custom/manager"
         const val WORKFLOW_FILE = "build-manager.yml"
         const val BRANCH = "main"
         const val RELEASE_ARTIFACT = "Manager-release"
@@ -32,7 +32,7 @@ class ManagerUpdateRepository(
     }
 
     private val managerApkPattern = Regex(
-        "^BakaSU_(.+)_(\\d+)-(arm64-v8a|armeabi-v7a|x86_64|universal)-release\\.apk$",
+        "^Manager_(.+)_(\\d+)-(arm64-v8a|armeabi-v7a|x86_64|universal)-release\\.apk$",
     )
     private val commitCountLinkPattern = Regex("""[?&]page=(\d+)>; rel="last"""")
 
@@ -88,7 +88,7 @@ class ManagerUpdateRepository(
             versionCode = versionCode,
             versionName = headSha.take(SHORT_SHA_LENGTH),
             abi = preferredAbi,
-            fileName = "BakaSU_${headSha.take(SHORT_SHA_LENGTH)}_" +
+            fileName = "Manager_${headSha.take(SHORT_SHA_LENGTH)}_" +
                 "$versionCode-$preferredAbi-release.apk",
             source = ManagerApkSource.NightlyArtifact(
                 url = "https://nightly.link/$REPOSITORY/actions/runs/$runId/$RELEASE_ARTIFACT.zip",
