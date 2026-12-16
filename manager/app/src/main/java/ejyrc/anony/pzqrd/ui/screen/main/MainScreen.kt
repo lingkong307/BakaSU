@@ -174,58 +174,22 @@ fun MainScreen(
             }
         }
 
-        if (LocalPortraitState.current) {
-            Scaffold(
-                // The child pages own their top-bar insets. The outer scaffold only reserves the
-                // measured bottom navigation bar height for the pager content.
-                contentWindowInsets = WindowInsets(),
-                modifier = Modifier.fillMaxSize(),
-                bottomBar = {
-                    NavigationBar(
-                        destinations = pages,
-                        isBottomBar = true,
-                    )
-                },
-                containerColor = Color.Transparent,
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier.blurSource(),
-                ) {
-                    content(innerPadding.calculateBottomPadding())
-                }
-            }
-        } else {
-            var navWidth by remember { mutableIntStateOf(0) }
-            val density = LocalDensity.current
-
-            Box(
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .blurSource(),
-                ) {
-                    Spacer(
-                        modifier = Modifier.width(
-                            with(density) { navWidth.toDp() },
-                        ),
-                    )
-
-                    Box(Modifier.weight(1f)) {
-                        content(0.dp)
-                    }
-                }
-
+        Scaffold(
+            // 定制包：横屏也强制走底部导航（悬浮底栏），不再切成侧边 NavigationRail
+            contentWindowInsets = WindowInsets(),
+            modifier = Modifier.fillMaxSize(),
+            bottomBar = {
                 NavigationBar(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .onSizeChanged {
-                            navWidth = it.width
-                        },
                     destinations = pages,
-                    isBottomBar = false,
+                    isBottomBar = true,
                 )
+            },
+            containerColor = Color.Transparent,
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier.blurSource(),
+            ) {
+                content(innerPadding.calculateBottomPadding())
             }
         }
     }

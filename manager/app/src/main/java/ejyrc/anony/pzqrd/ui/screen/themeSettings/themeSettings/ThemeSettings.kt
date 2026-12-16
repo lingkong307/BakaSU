@@ -656,7 +656,7 @@ private fun AppearanceSettings(
             )
         }
 
-        item(visible = isPortrait) {
+        item {
             SettingsSwitchWidget(
                 icon = Icons.TwoTone.Dock,
                 title = stringResource(R.string.enable_floating_bottom_bar),
