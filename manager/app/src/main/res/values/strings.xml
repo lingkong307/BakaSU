@@ -700,4 +700,7 @@
     <string name="trace_summary">Find zero-width dirs and odd timestamps, then clean tmp traces flagged by detectors</string>
     <string name="trace_running">Working…</string>
     <string name="trace_clean">Clean</string>
+    <string name="filebox_title">FileBox</string>
+    <string name="filebox_summary">File manager with archive tools, text editor and terminal, root-aware</string>
+    <string name="filebox_open_failed">Failed to open FileBox</string>
 </resources>

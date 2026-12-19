@@ -35,6 +35,7 @@ import androidx.compose.material.icons.twotone.DeveloperBoard
 import androidx.compose.material.icons.twotone.Error
 import androidx.compose.material.icons.twotone.Extension
 import androidx.compose.material.icons.twotone.FilterList
+import androidx.compose.material.icons.twotone.Folder
 import androidx.compose.material.icons.twotone.Group
 import androidx.compose.material.icons.twotone.Info
 import androidx.compose.material.icons.twotone.Memory
@@ -360,6 +361,8 @@ fun HomePage(
                     },
                 )
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            FileBoxEntryCard()
             Spacer(modifier = Modifier.height(10.dp))
             DiagnosticsEntryCard()
             Spacer(modifier = Modifier.height(10.dp))
@@ -1098,4 +1101,27 @@ private fun TraceCleanerCard() {
             },
         )
     }
+}
+
+/** 内置文件盒入口：直接启动内置的文件管理器（浏览/解压/终端/编辑）。 */
+@Composable
+private fun FileBoxEntryCard() {
+    val context = LocalContext.current
+    SettingsBaseWidget(
+        icon = Icons.TwoTone.Folder,
+        iconSize = 18.dp,
+        title = stringResource(R.string.filebox_title),
+        description = stringResource(R.string.filebox_summary),
+        onClick = {
+            val ok = runCatching {
+                context.startActivity(
+                    Intent().setClassName(context.packageName, "com.filebox.lite.MainActivity")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.isSuccess
+            if (!ok) {
+                Toast.makeText(context, R.string.filebox_open_failed, Toast.LENGTH_SHORT).show()
+            }
+        },
+    )
 }

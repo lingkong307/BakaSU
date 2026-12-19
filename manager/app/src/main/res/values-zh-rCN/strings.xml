@@ -695,4 +695,7 @@
     <string name="trace_summary">找出零宽字符目录与时间戳异常，并一键清掉检测工具判定的临时目录痕迹</string>
     <string name="trace_running">处理中…</string>
     <string name="trace_clean">清理</string>
+    <string name="filebox_title">文件盒</string>
+    <string name="filebox_summary">文件管理、解压压缩、文本编辑与终端，支持 Root 浏览 /data</string>
+    <string name="filebox_open_failed">打开文件盒失败</string>
 </resources>
