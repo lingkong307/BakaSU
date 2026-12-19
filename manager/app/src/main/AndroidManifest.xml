@@ -195,7 +195,7 @@
             android:name="com.filebox.lite.LocateActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="神秘管理"
+            android:label="定位文件所在位置"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>

@@ -29,6 +29,11 @@ import ejyrc.anony.pzqrd.ui.util.LocalPagerPage
 import ejyrc.anony.pzqrd.ui.util.LocalPagerState
 
 /** 外部「打开方式 → 定位所在位置」送进来的路径中转：等「文件盒」那一页就绪再交出去。 */
+/** 文件盒页是否正在前台：原生列表不在 Compose 的取景里，底栏模糊会糊成一块灰板，这一页改用实色。 */
+object FileBoxPageState {
+    var active by mutableStateOf(false)
+}
+
 object FileBoxLocate {
     var pendingPath by mutableStateOf<String?>(null)
 
@@ -60,7 +65,12 @@ fun FileBoxPage(bottomPadding: Dp) {
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0E0F12))) {
         AndroidView(
-            factory = { context -> FileBoxPanel(context).also { panel = it } },
+            factory = { context ->
+                FileBoxPanel(context).also {
+                    it.setFlatChrome(true)
+                    panel = it
+                }
+            },
             modifier = Modifier.fillMaxSize(),
             update = {
                 it.setHostInsets(topPx, navPx)
@@ -99,6 +109,9 @@ fun FileBoxPage(bottomPadding: Dp) {
     }
 
     val active = pageIndex >= 0 && pagerState.currentPage == pageIndex
+
+    LaunchedEffect(active) { FileBoxPageState.active = active }
+    DisposableEffect(Unit) { onDispose { FileBoxPageState.active = false } }
     BackHandler(enabled = active) {
         val handled = panel?.handleBack() ?: false
         if (!handled) handlePageChange(0)

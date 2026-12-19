@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ejyrc.anony.pzqrd.ui.component.FloatingBottomBar
 import ejyrc.anony.pzqrd.ui.component.FloatingBottomBarItem
 import ejyrc.anony.pzqrd.ui.screen.BottomBarDestination
+import ejyrc.anony.pzqrd.ui.screen.main.FileBoxPageState
 import ejyrc.anony.pzqrd.ui.theme.BottomBarStyle
 import ejyrc.anony.pzqrd.ui.theme.CardConfig
 import ejyrc.anony.pzqrd.ui.theme.ThemeConfig
@@ -92,7 +93,7 @@ fun NavigationBar(
                 selectedIndex = pagerState.targetPage,
                 onSelected = { handlePageChange(it) },
                 tabsCount = destinations.size,
-                isBlurEnabled = LocalBlurState.current != null,
+                isBlurEnabled = LocalBlurState.current != null && !FileBoxPageState.active,
             ) { activateTab ->
                 destinations.forEachIndexed { index, destination ->
                     FloatingBottomBarItem(
@@ -142,7 +143,7 @@ fun NavigationBar(
                     useFixedSurfaceBoundsForOverscroll = true,
                 ),
             containerColor =
-                if (themeConfig.isEnableBlur) {
+                if (themeConfig.isEnableBlur && !FileBoxPageState.active) {
                     Color.Transparent
                 } else {
                     MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)

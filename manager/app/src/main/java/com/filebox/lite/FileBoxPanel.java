@@ -89,6 +89,7 @@ public class FileBoxPanel extends FrameLayout {
     private GlassDock topDock; // 顶部玻璃栏
     private LinearLayout topBox;   // 顶部玻璃里的内容（受状态栏内边距影响）
     private int topInset, navInset;
+    private boolean flatChrome;
     private int forcedTop = -1, forcedNav = -1;
     private int bottomLift;   // 内嵌到管理器时，底部还要给悬浮导航栏让出的高度
     private GlassBackdrop glass;      // 模糊层裁剪容器
@@ -334,6 +335,36 @@ public class FileBoxPanel extends FrameLayout {
     }
 
     /** 按系统栏高度重新排：顶栏躲开状态栏，底部操作栏抬到小白条上方，列表两端让位。 */
+    /**
+     * 内嵌到 Compose 页面时用「扁平外观」：不加液态玻璃、不做镜像模糊层。
+     * 原因：玻璃依赖把列表 View 采样成位图，套在 AndroidView 里采样拿不到真实像素，
+     * 结果就是顶部栏、底部胶囊都变成一块灰板，还会把快捷条的底边切掉。
+     * 这里改成纯半透明实面 + 描边，观感干净且稳定。
+     */
+    public void setFlatChrome(boolean flat) {
+        if (flatChrome == flat) return;
+        flatChrome = flat;
+        if (glass != null) glass.setVisibility(flat ? GONE : VISIBLE);
+        if (topDock != null) {
+            topDock.setFx(null);
+            topDock.setSurface(flat ? 0xF2161A23 : 0x66262E3A,
+                               flat ? 0xF2161A23 : 0x661B212B);
+            topDock.setTranslucent(!flat);
+        }
+        if (dock != null) {
+            dock.setFx(null);
+            dock.setTranslucent(true);
+            dock.setSurfaceAlpha(flat ? 235 : 96);
+        }
+        if (flat) Sheet.glassSource = null;
+        post(new Runnable() {
+            public void run() {
+                applyInsets();
+                layoutBands();
+            }
+        });
+    }
+
     /** 内嵌时由宿主把系统栏尺寸也送进来：AndroidView 里不一定收得到 Insets 回调。 */
     public void setHostInsets(int top, int bottom) {
         forcedTop = Math.max(0, top);
@@ -1308,10 +1339,10 @@ public class FileBoxPanel extends FrameLayout {
                     p.ad.highlight = null;
                     p.ad.notifyDataSetChanged();
                 }
-            }, 2200);
+            }, 4200);
             return;
         }
-        if (tries < 25) {
+        if (tries < 50) {
             p.lv.postDelayed(new Runnable() {
                 public void run() {
                     pollRow(p, target, tries + 1);
@@ -1410,6 +1441,8 @@ public class FileBoxPanel extends FrameLayout {
                             p.foot.setText(rootTag + " · " + list.size() + " 项 · " + sortName());
                         }
                         updateSelLabel();
+                        // 列表是异步来的：数据到位后如果定位高亮还没找到，再找一轮
+                        if (p.ad.highlight != null) pollRow(p, p.ad.highlight, 0);
                     }
                 });
             }

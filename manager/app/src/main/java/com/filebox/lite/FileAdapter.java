@@ -222,11 +222,11 @@ public class FileAdapter extends BaseAdapter {
             if (sel || hl) {
                 rect.set(b.left + 1, b.top + 2, b.right - 1, b.bottom - 2);
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(sel ? 0x2E4C8DFF : 0x2A4C8DFF);
+                p.setColor(sel ? 0x3A4C8DFF : 0x3A4C8DFF);
                 c.drawRoundRect(rect, r, r, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.2f);
-                p.setColor(sel ? 0x594C8DFF : 0x754C8DFF);
+                p.setColor(sel ? 0x594C8DFF : 0xC66EA8FF);
                 c.drawRoundRect(rect, r, r, p);
                 if (sel) {
                     // 左侧竖条：选中一行时不用看颜色深浅去猜
