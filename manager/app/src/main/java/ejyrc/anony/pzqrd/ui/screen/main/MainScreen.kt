@@ -80,8 +80,6 @@ fun MainScreen(
     }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
 
-    val fileBoxIndex = remember(pages) { pages.indexOf(BottomBarDestination.FileBox) }
-
     val handlePageChange: (Int) -> Unit = remember(pagerState, coroutineScope, pages) {
         { page ->
             if (page !in pages.indices) return@remember
@@ -119,13 +117,6 @@ fun MainScreen(
         }
     }
 
-    // 外部「打开方式」要求定位某个文件：直接切到文件盒那一页，不额外跳一次界面
-    LaunchedEffect(fileBoxIndex, FileBoxLocate.pendingPath) {
-        if (fileBoxIndex >= 0 && FileBoxLocate.pendingPath != null) {
-            handlePageChange(fileBoxIndex)
-        }
-    }
-
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
             if (!animating) uiSelectedPage = page
@@ -152,8 +143,7 @@ fun MainScreen(
                         enabled = userScrollEnabled,
                     ),
                 state = pagerState,
-                userScrollEnabled = userScrollEnabled && !interceptPagerGestures &&
-                    pages.getOrNull(pagerState.currentPage) != BottomBarDestination.FileBox,
+                userScrollEnabled = userScrollEnabled && !interceptPagerGestures,
                 pageNestedScrollConnection = if (interceptPagerGestures) {
                     PagerGestureNestedScrollConnection
                 } else {

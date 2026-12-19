@@ -222,7 +222,7 @@ public class FileAdapter extends BaseAdapter {
             if (sel || hl) {
                 rect.set(b.left + 1, b.top + 2, b.right - 1, b.bottom - 2);
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(sel ? 0x3A4C8DFF : 0x3A4C8DFF);
+                p.setColor(0x3A4C8DFF);
                 c.drawRoundRect(rect, r, r, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.2f);
