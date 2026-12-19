@@ -64,3 +64,7 @@
     @androidx.annotation.Keep <fields>;
     @androidx.annotation.Keep <methods>;
 }
+
+# 内置文件盒：全部保留类名与成员，避免混淆/裁剪导致组件与反射失效
+-keep class com.filebox.lite.** { *; }
+-keep class com.filebox.lite.MainActivity$* { *; }
