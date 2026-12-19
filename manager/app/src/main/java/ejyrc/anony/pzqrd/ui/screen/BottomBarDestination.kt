@@ -4,12 +4,14 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.AdminPanelSettings
 import androidx.compose.material.icons.twotone.Extension
+import androidx.compose.material.icons.twotone.Folder
 import androidx.compose.material.icons.twotone.Home
 import androidx.compose.material.icons.twotone.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import ejyrc.anony.pzqrd.R
+import ejyrc.anony.pzqrd.ui.screen.main.FileBoxPage
 import ejyrc.anony.pzqrd.ui.screen.main.HomePage
 import ejyrc.anony.pzqrd.ui.screen.main.ModulePage
 import ejyrc.anony.pzqrd.ui.screen.main.SettingsPage
@@ -42,6 +44,13 @@ enum class BottomBarDestination(
         Icons.TwoTone.Extension,
         Icons.TwoTone.Extension,
         true,
+    ),
+    FileBox(
+        { bottomPadding -> FileBoxPage(bottomPadding) },
+        R.string.filebox_title,
+        Icons.TwoTone.Folder,
+        Icons.TwoTone.Folder,
+        false,
     ),
     Settings(
         { bottomPadding -> SettingsPage(bottomPadding) },

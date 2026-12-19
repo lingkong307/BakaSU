@@ -62,8 +62,10 @@ public class LocateActivity extends Activity {
         if (copied) {
             Toast.makeText(this, "原文件位置被系统藏起来了，已复制到 收件箱", Toast.LENGTH_LONG).show();
         }
-        Intent go = new Intent(this, MainActivity.class);
-        go.putExtra("locate", path);
+        // 内置到管理器后不再另起一个界面：把路径交给管理器主界面，直接切到「文件盒」那一页
+        Intent go = new Intent();
+        go.setClassName(this, "ejyrc.anony.pzqrd.ui.MainActivity");
+        go.putExtra("filebox_locate", path);
         // 必须 NEW_TASK：LocateActivity 是挤在 QQ 的任务里起来的，
         // 不带这个标记，主界面也会被压进 QQ 的窗口（用户看到的就是"占了 QQ 的窗口"）
         go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP

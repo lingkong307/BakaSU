@@ -106,6 +106,10 @@ class MainActivity : ComponentActivity() {
                 isInitialized = true
             }
 
+            intent?.getStringExtra("filebox_locate")?.let {
+                ejyrc.anony.pzqrd.ui.screen.main.FileBoxLocate.request(it)
+            }
+
             if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
 
             setContent {
@@ -124,6 +128,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        intent.getStringExtra("filebox_locate")?.let {
+            ejyrc.anony.pzqrd.ui.screen.main.FileBoxLocate.request(it)
+        }
         intentChannel.trySend(intent)
     }
 
