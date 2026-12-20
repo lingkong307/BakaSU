@@ -60,13 +60,27 @@ public class Transfer {
                 st.skipped++;
                 continue;
             }
+            int policy = -1;
             if (dstExists) {
-                int policy = cb == null ? RENAME : cb.conflict(name);
+                policy = cb == null ? RENAME : cb.conflict(name);
                 if (policy == SKIP) {
                     st.skipped++;
                     continue;
                 }
                 if (policy == RENAME) dst = Shell.uniqueTarget(destDir, name);
+            }
+            // 有一侧是普通应用碰不到的地方（/data/adb、别的应用私有目录…）：
+            // 交给 root 侧的原生 cp/mv，一次命令搬整棵树，数据不再穿过两条 Java 管道。
+            if (needsRoot(src, destDir)) {
+                boolean ok = nativeCopy(src, dst, move, dstExists && policy == OVERWRITE, cb, st, i, n);
+                if (ok) {
+                    st.copied++;
+                } else if (st.cancelled) {
+                    break;
+                } else {
+                    st.failed++;
+                }
+                continue;
             }
             // 同一个分区里移动就是改个目录项，秒完成
             if (move && sameDevice(src, destDir) && Shell.move(src, dst)) {
@@ -83,6 +97,125 @@ public class Transfer {
             }
         }
         return st;
+    }
+
+    /** 有一侧应用自己够不着，就必须借 root 的 cp/mv。 */
+    private static boolean needsRoot(String src, String destDir) {
+        if (!Shell.hasRoot()) return false;
+        try {
+            File f = new File(src);
+            if (!f.exists() || !f.canRead()) return true;   // 读不到 = 在 root 才进得去的地方
+        } catch (Throwable t) {
+            return true;
+        }
+        if (destDir == null) return false;
+        try {
+            File d = new File(destDir);
+            return !d.exists() || !d.canWrite();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /**
+     * root 侧原生搬运：一个顶层条目一条命令（目录树整棵一次搬完），
+     * 大文件走内核 copy_file_range，小文件不再每个都 fork 一次 su。
+     */
+    private static boolean nativeCopy(final String src, final String dst, boolean move, boolean overwrite,
+                                      final Cb cb, Stats st, final int index, final int count) {
+        // /sdcard 是 FUSE 文件系统，cp -a 想保留权限/属主会报错并返回非 0，
+        // 所以落到这类目标时只带 -rf；mv 跨文件系统失败就退成「复制 + 删源」。
+        String qs = Shell.q(src), qd = Shell.q(dst);
+        boolean fuse = fuseTarget(dst);
+        StringBuilder sb = new StringBuilder();
+        if (overwrite) sb.append("rm -rf ").append(qd).append("; ");
+        if (move) {
+            sb.append("mv -f ").append(qs).append(" ").append(qd)
+              .append(" || { cp -rf ").append(qs).append(" ").append(qd)
+              .append(" && rm -rf ").append(qs).append("; }");
+        } else {
+            sb.append(fuse ? "cp -rf " : "cp -a ").append(qs).append(" ").append(qd);
+        }
+        final String cmd = sb.toString();
+
+        final long totalBytes = duBytes(src);
+        final String label = Shell.baseName(src);
+        Process p = null;
+        try {
+            p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
+            final InputStream in = p.getInputStream();
+            final StringBuilder tail = new StringBuilder();
+            Thread drain = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        byte[] b = new byte[4096];
+                        int r;
+                        while ((r = in.read(b)) > 0) {
+                            if (tail.length() < 8192) tail.append(new String(b, 0, r, "UTF-8"));
+                        }
+                    } catch (Throwable t) { }
+                }
+            });
+            drain.setDaemon(true);
+            drain.start();
+
+            long lastPost = 0;
+            long lastBytes = -1;
+            while (p.isAlive()) {
+                if (cb != null && cb.cancelled()) {
+                    st.cancelled = true;
+                    st.partialName = label;
+                    try { p.destroyForcibly(); } catch (Throwable t) { }
+                    return false;
+                }
+                long now = System.currentTimeMillis();
+                if (cb != null && totalBytes > 0 && now - lastPost > 600) {
+                    long done = duBytes(dst);
+                    if (done > totalBytes) done = totalBytes;
+                    long speed = lastBytes < 0 ? 0 : (done - lastBytes) * 1000L / Math.max(1, now - lastPost);
+                    String tag = speed > 0 ? "  " + speedText(speed) + "/s" : "";
+                    cb.progress(label + tag, done, totalBytes, index, count);
+                    lastPost = now;
+                    lastBytes = done;
+                }
+                Thread.sleep(150);
+            }
+            int code = p.exitValue();
+            if (code != 0) {
+                st.lastError = tail.length() > 0 ? tail.toString().trim() : ("退出码 " + code);
+                return false;
+            }
+            if (cb != null) cb.progress(label, totalBytes, totalBytes, index, count);
+            return true;
+        } catch (Throwable t) {
+            st.lastError = t.getClass().getSimpleName() + "：" + label;
+            return false;
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable t) { }
+            }
+        }
+    }
+
+    /** 目标在 FUSE 挂载点（/sdcard、/storage、/mnt/user）上时不能带 -a。 */
+    private static boolean fuseTarget(String dst) {
+        if (dst == null) return false;
+        return dst.startsWith("/sdcard") || dst.startsWith("/storage/")
+                || dst.startsWith("/mnt/media_rw") || dst.startsWith("/mnt/user")
+                || dst.startsWith("/mnt/runtime");
+    }
+
+    /** 粗算一个条目的总字节数，只用来给进度条定标。 */
+    private static long duBytes(String path) {
+        try {
+            Shell.Res r = Shell.exec("du -sk " + Shell.q(path) + " 2>/dev/null");
+            if (r == null) return 0;
+            String[] parts = r.out.trim().split("\\s+");
+            if (parts.length == 0 || parts[0].length() == 0) return 0;
+            return Long.parseLong(parts[0].trim()) * 1024L;
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     private static boolean copyNode(String src, String dst, boolean move, Cb cb, Stats st,

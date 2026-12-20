@@ -1935,6 +1935,7 @@ public class MainActivity extends Activity {
                     ui.post(new Runnable() {
                         public void run() {
                             hideProgress();
+                            fixStashOwner(dest);
                             toast("已寄存 " + ok + " 项到寄存站");
                             exitSelect(from);
                             reload(from);
@@ -1982,6 +1983,7 @@ public class MainActivity extends Activity {
                 ui.post(new Runnable() {
                     public void run() {
                         hideProgress();
+                        if (st.copied > 0) fixStashOwner(dest);
                         StringBuilder sb = new StringBuilder("已寄存 ").append(st.copied).append(" 项");
                         if (st.skipped > 0) sb.append("，跳过 ").append(st.skipped);
                         if (st.failed > 0) sb.append("，失败 ").append(st.failed);
@@ -1997,6 +1999,18 @@ public class MainActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    /** root 的 cp 搬进来的文件属主是 root，改回应用自己：备份/删除/再次移动都不受影响。 */
+    private void fixStashOwner(final String dest) {
+        try {
+            final int uid = android.os.Process.myUid();
+            new Thread(new Runnable() {
+                public void run() {
+                    Shell.exec("chown -R " + uid + ":" + uid + " " + Shell.q(dest) + " 2>/dev/null");
+                }
+            }).start();
+        } catch (Throwable t) { }
     }
 
     /** 寄存完问一句要不要直接看；顺手把路径摊开给人认。 */
@@ -2754,6 +2768,7 @@ public class MainActivity extends Activity {
                         public void run() {
                             hideProgress();
                             if (st.copied > 0) {
+                                fixStashOwner(dest);
                                 toast("已寄存：" + Shell.baseName(src));
                                 askOpenStash(dest);
                             } else {
