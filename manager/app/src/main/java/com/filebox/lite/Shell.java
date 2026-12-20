@@ -250,6 +250,34 @@ public class Shell {
         return r == null ? "" : r.out.trim();
     }
 
+    /** 目录/文件占用的磁盘字节数（du -sk，块大小按 1K 算）。失败返回 0。 */
+    public static long duBytes(String path) {
+        Res r = exec("du -sk " + q(path) + " 2>/dev/null");
+        if (r == null) return 0;
+        String out = r.out.trim();
+        if (out.length() == 0) return 0;
+        String first = out.split("\\s+")[0];
+        try {
+            return Long.parseLong(first) * 1024L;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** 一棵树里各有多少文件和目录：返回 {文件数, 目录数}。 */
+    public static int[] countTree(String path) {
+        int[] out = new int[]{0, 0};
+        Res r = exec("echo $(find " + q(path) + " -type f 2>/dev/null | wc -l) "
+                + "$(find " + q(path) + " -type d 2>/dev/null | wc -l)");
+        if (r == null) return out;
+        String[] p = r.out.trim().split("\\s+");
+        try {
+            if (p.length > 0) out[0] = Integer.parseInt(p[0].trim());
+            if (p.length > 1) out[1] = Integer.parseInt(p[1].trim());
+        } catch (Throwable t) { }
+        return out;
+    }
+
     public static String mode(String path) {
         Res r = exec("stat -c %a " + q(path) + " 2>/dev/null");
         if (r == null) return "";

@@ -2605,26 +2605,154 @@ public class MainActivity extends Activity {
                 break;
             }
         }
-        String msg = "压缩包: " + p.archive + "\n包内路径: " + rel
-                + "\n类型: " + (isDir ? "目录" : "文件")
-                + (isDir ? "" : "\n大小: " + FileItem.sizeText(size));
+        String msg;
+        if (isDir) {
+            long sum = 0;
+            int files = 0, dirs = 0;
+            String prefix = rel.endsWith("/") ? rel : rel + "/";
+            for (int i = 0; i < all.size(); i++) {
+                ArchiveUtil.Entry e = all.get(i);
+                if (e.name.startsWith(prefix)) {
+                    if (e.dir) dirs++; else { files++; sum += e.size; }
+                }
+            }
+            msg = "所在压缩包：" + p.archive + "\n包内路径：" + rel
+                    + "\n类型：文件夹\n内含：" + files + " 个文件，" + dirs + " 个文件夹（不含自身）"
+                    + "\n未压缩合计：" + FileItem.sizeText(sum);
+        } else {
+            msg = "所在压缩包：" + p.archive + "\n包内路径：" + rel
+                    + "\n类型：文件\n大小：" + FileItem.sizeText(size)
+                    + "（" + size + " 字节）";
+        }
         Sheet.message(this, Shell.baseName(rel), msg, null, null);
     }
 
-    private void props(String path) {
-        final String info = Shell.stat(path);
-        String mode = Shell.mode(path);
-        String msg = info + (mode.length() > 0 ? "\n权限值: " + mode : "");
-        Sheet.message(this, Shell.baseName(path), msg,
-                new String[]{"改755", "复制路径", "关闭"}, new Runnable[]{
-                        new Runnable() {
-                            public void run() {
-                                Shell.chmod(path, "755");
-                                toast("已尝试设为 755");
-                            }
-                        },
-                        new Runnable() { public void run() { copyPath(path); } },
-                        null});
+    private void props(final String path) {
+        toast("正在统计属性…");
+        new Thread(new Runnable() {
+            public void run() {
+                final String msg = buildProps(path);
+                ui.post(new Runnable() {
+                    public void run() {
+                        if (msg == null) {
+                            toast("读不到这个条目的属性");
+                            return;
+                        }
+                        Sheet.message(MainActivity.this, Shell.baseName(path), msg,
+                                new String[]{"改755", "复制路径", "关闭"}, new Runnable[]{
+                                        new Runnable() {
+                                            public void run() {
+                                                Shell.chmod(path, "755");
+                                                toast("已尝试设为 755");
+                                            }
+                                        },
+                                        new Runnable() { public void run() { copyPath(path); } },
+                                        null});
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** 把 stat 的英文输出翻成人话：类型、大小、占用、权限、属主、时间。 */
+    private String buildProps(String path) {
+        StringBuilder sb = new StringBuilder();
+        String typeRaw = "", sizeRaw = "0", octal = "", permRaw = "";
+        String owner = "", group = "", uid = "", gid = "", mtime = "", target = "";
+
+        Shell.Res r = Shell.exec("stat -c '%F|%s|%a|%A|%U|%G|%u|%g|%y|%N' " + Shell.q(path));
+        if (r != null && r.code == 0 && r.out.trim().length() > 0) {
+            String line = r.out.trim();
+            String[] f = line.split("\\|", 10);
+            if (f.length >= 10) {
+                typeRaw = f[0].trim();
+                sizeRaw = f[1].trim();
+                octal = f[2].trim();
+                permRaw = f[3].trim();
+                owner = f[4].trim();
+                group = f[5].trim();
+                uid = f[6].trim();
+                gid = f[7].trim();
+                mtime = f[8].trim();
+                target = f[9].trim();
+            }
+        }
+
+        boolean dir = typeRaw.toLowerCase().contains("directory");
+        boolean link = typeRaw.toLowerCase().contains("link");
+
+        String typeCn;
+        String tl = typeRaw.toLowerCase();
+        if (tl.contains("directory")) typeCn = "文件夹";
+        else if (tl.contains("symbolic link")) typeCn = "符号链接";
+        else if (tl.contains("regular empty file")) typeCn = "空文件";
+        else if (tl.contains("regular file")) typeCn = "文件";
+        else if (tl.contains("socket")) typeCn = "套接字";
+        else if (tl.contains("fifo")) typeCn = "管道";
+        else if (tl.contains("character")) typeCn = "字符设备";
+        else if (tl.contains("block")) typeCn = "块设备";
+        else typeCn = typeRaw.length() > 0 ? typeRaw : "未知";
+
+        long fileSize = 0;
+        try { fileSize = Long.parseLong(sizeRaw); } catch (Throwable t) { }
+
+        sb.append("名称：").append(Shell.baseName(path)).append("\n");
+        sb.append("类型：").append(typeCn);
+        if (link && target.length() > 0) {
+            int arrow = target.indexOf("->");
+            if (arrow > 0) sb.append("（指向 ").append(target.substring(arrow + 2).trim()).append("）");
+        }
+        sb.append("\n");
+
+        if (dir) {
+            long bytes = Shell.duBytes(path);
+            int[] cnt = Shell.countTree(path);
+            sb.append("占用空间：").append(FileItem.sizeText(bytes)).append("\n");
+            sb.append("内含：").append(cnt[0]).append(" 个文件，")
+              .append(cnt[1]).append(" 个文件夹\n");
+        } else {
+            sb.append("大小：").append(FileItem.sizeText(fileSize))
+              .append("（").append(fileSize).append(" 字节）\n");
+        }
+
+        if (permRaw.length() > 0) {
+            sb.append("权限：").append(permRaw);
+            if (octal.length() > 0) sb.append("（").append(octal).append("）");
+            String cn = permCn(permRaw);
+            if (cn.length() > 0) sb.append("\n　　　").append(cn);
+            sb.append("\n");
+        }
+        if (owner.length() > 0) {
+            sb.append("属主：").append(owner).append(":").append(group);
+            if (uid.length() > 0) sb.append("（uid ").append(uid).append(" / gid ").append(gid).append("）");
+            sb.append("\n");
+        }
+        if (mtime.length() > 0) {
+            String t = mtime.length() > 19 ? mtime.substring(0, 19) : mtime;
+            sb.append("修改时间：").append(t).append("\n");
+        }
+        sb.append("路径：").append(path);
+        return sb.toString();
+    }
+
+    /** 把 rwxr-xr-x 这种翻成中文一句话。 */
+    private String permCn(String perm) {
+        if (perm == null || perm.length() < 10) return "";
+        StringBuilder sb = new StringBuilder();
+        String[] who = {"属主", "同组", "其他人"};
+        for (int i = 0; i < 3; i++) {
+            char r = perm.charAt(1 + i * 3);
+            char w = perm.charAt(2 + i * 3);
+            char x = perm.charAt(3 + i * 3);
+            StringBuilder p = new StringBuilder();
+            if (r == 'r') p.append("读");
+            if (w == 'w') p.append("写");
+            if (x == 'x' || x == 's' || x == 't') p.append("执行");
+            if (p.length() == 0) p.append("无权限");
+            if (sb.length() > 0) sb.append("，");
+            sb.append(who[i]).append(" ").append(p);
+        }
+        return sb.toString();
     }
 
     private void copyPath(String path) {
