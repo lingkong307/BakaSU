@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
             if (selLabel != null) selLabel.animate().alpha(0.42f).setDuration(360).start();
         }
     };
-    private NavBtn btnStash, btnCopy, btnMove, btnDel;
+    private NavBtn btnCopy, btnMove, btnDel;
     private TextView sortBtn;
     private Pane selFrom;      // 选中的文件属于哪一栏（源），活动栏只是“目标”
     private GlassDock dock;    // 底部悬浮玻璃栏
@@ -536,9 +536,6 @@ public class MainActivity extends Activity {
 
         LinearLayout actionBar = new LinearLayout(this);
         actionBar.setOrientation(LinearLayout.HORIZONTAL);
-        btnStash = navBtn("寄存", NavIcon.STASH, new View.OnClickListener() {
-            public void onClick(View v) { stashSel(); }
-        });
         btnCopy = navBtn("复制", NavIcon.COPY, new View.OnClickListener() {
             public void onClick(View v) { transfer(false); }
         });
@@ -552,7 +549,6 @@ public class MainActivity extends Activity {
             public void onClick(View v) { showMore(); }
         });
         LinearLayout.LayoutParams abp = new LinearLayout.LayoutParams(0, dp(50), 1f);
-        actionBar.addView(btnStash.box, new LinearLayout.LayoutParams(0, dp(50), 1f));
         actionBar.addView(btnCopy.box, abp);
         actionBar.addView(btnMove.box, new LinearLayout.LayoutParams(0, dp(50), 1f));
         actionBar.addView(btnDel.box, new LinearLayout.LayoutParams(0, dp(50), 1f));
@@ -1910,11 +1906,16 @@ public class MainActivity extends Activity {
 
     /** 把选中的条目复制一份到寄存站（原文件不动）。 */
     private void stashSel() {
-        final Pane from = srcPane();
-        if (from == null) return;
+        // 只认当前活动栏、且真的处于多选状态：避免另一栏残留的旧选中被一起搬走
+        final Pane from = active;
+        if (from == null || from.ad == null) return;
+        if (!from.ad.selecting || from.ad.selected.isEmpty()) {
+            toast("先长按选中要寄存的文件");
+            return;
+        }
         ArrayList<String> raw = selPaths(from);
         if (raw.isEmpty()) {
-            toast("先选中要寄存的文件，再点「寄存」");
+            toast("先长按选中要寄存的文件");
             return;
         }
         final ArrayList<String> paths = new ArrayList<String>();
