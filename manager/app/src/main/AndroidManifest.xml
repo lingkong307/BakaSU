@@ -185,6 +185,7 @@
         <!-- ===== 内置文件盒（文件管理 / 解压 / 终端 / 文本编辑） ===== -->
         <activity
             android:name="com.filebox.lite.MainActivity"
+            android:enableOnBackInvokedCallback="false"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|density|uiMode"
             android:exported="false"
             android:label="神秘管理"
@@ -224,12 +225,14 @@
 
         <activity
             android:name="com.filebox.lite.EditorActivity"
+            android:enableOnBackInvokedCallback="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name="com.filebox.lite.TerminalActivity"
+            android:enableOnBackInvokedCallback="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

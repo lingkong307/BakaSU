@@ -63,6 +63,10 @@ public class EditorActivity extends Activity {
         presetText = getIntent().getStringExtra("text");
         readonly = getIntent().getBooleanExtra("readonly", false);
         buildUi();
+        // 宿主的预测性返回已开启，必须显式接住，否则「有未保存修改」的确认会被跳过
+        BackBridge.bind(this, new Runnable() {
+            public void run() { confirmExit(); }
+        });
         if (presetText != null) {
             loading = true;
             editor.setText(presetText);
@@ -295,5 +299,14 @@ public class EditorActivity extends Activity {
     @Override
     public void onBackPressed() {
         confirmExit();
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            confirmExit();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 }

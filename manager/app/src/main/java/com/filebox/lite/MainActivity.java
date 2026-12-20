@@ -129,6 +129,10 @@ public class MainActivity extends Activity {
         cleanArchiveCache(true);
         cleanShareCache();
         askAllFiles();
+        // 宿主的预测性返回已开启，必须显式接住返回事件，否则一按返回就把整个文件盒关掉
+        BackBridge.bind(this, new Runnable() {
+            public void run() { backOrFinish(); }
+        });
         handleLocate(getIntent());
     }
 
@@ -3075,14 +3079,22 @@ public class MainActivity extends Activity {
     }
 
     private void askAllFiles() {
-        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        if (Build.VERSION.SDK_INT < 30) return;
+        // 已经有「所有文件访问权限」就直接放行，不再弹任何框
+        if (hasAllFiles()) return;
+        // 以前问过一次（忽略或去授权都算），之后不再重复打扰
+        if (sp().getBoolean("permAsked", false)) return;
         // 已 Root 时不需要「所有文件访问权限」，后台确认后再决定要不要弹窗，
         // 避免内置到管理器里每次打开都跳一次授权框。
         new Thread(new Runnable() {
             public void run() {
-                if (Shell.hasRoot()) return;
+                if (Shell.hasRoot()) {
+                    markPermAsked();
+                    return;
+                }
                 ui.post(new Runnable() {
                     public void run() {
+                        if (hasAllFiles()) return;
                         askAllFilesPrompt();
                     }
                 });
@@ -3090,11 +3102,30 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** 是否已经拿到内部存储的完整访问能力（含 Root 场景下无需授权的情况）。 */
+    private boolean hasAllFiles() {
+        try {
+            if (Build.VERSION.SDK_INT < 30) return true;
+            return android.os.Environment.isExternalStorageManager();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void markPermAsked() {
+        try {
+            sp().edit().putBoolean("permAsked", true).apply();
+        } catch (Throwable t) {
+            // ignore
+        }
+    }
+
     private void askAllFilesPrompt() {
         try {
-            if (android.os.Environment.isExternalStorageManager()) return;
+            if (hasAllFiles()) return;
+            markPermAsked();
             Sheet.message(this, "授权文件访问",
-                "非 Root 场景需要「所有文件访问权限」才能读写内部存储。已 Root 可忽略。",
+                "非 Root 场景需要「所有文件访问权限」才能读写内部存储。已 Root 可忽略，此提示只出现一次。",
                 new String[]{"忽略", "去授权"}, new Runnable[]{null, new Runnable() {
                     public void run() {
                         try {
@@ -3163,21 +3194,43 @@ public class MainActivity extends Activity {
         kickGlass();
     }
 
+    /**
+     * 返回：先退多选，再退出压缩包，再回上一层目录；已经在根目录才返回 false 交给系统。
+     * 返回键、返回手势、预测性返回三个入口都走这里。
+     */
+    private boolean handleBack() {
+        Pane a = active;
+        if (a == null) return false;
+        if (a.ad != null && a.ad.selecting) {
+            exitSelect(a);
+            return true;
+        }
+        if (a.archive != null) {
+            up(a);
+            return true;
+        }
+        if (a.path != null && !"/".equals(a.path)) {
+            openIn(a, Shell.parent(a.path));
+            return true;
+        }
+        return false;
+    }
+
+    private void backOrFinish() {
+        if (!handleBack()) finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        backOrFinish();
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && active != null) {
-            if (active.ad.selecting) {
-                exitSelect(active);
-                return true;
-            }
-            if (active.archive != null) {
-                up(active);
-                return true;
-            }
-            if (!"/".equals(active.path)) {
-                openIn(active, Shell.parent(active.path));
-                return true;
-            }
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (handleBack()) return true;
+            finish();
+            return true;
         }
         return super.onKeyDown(keyCode, event);
     }
