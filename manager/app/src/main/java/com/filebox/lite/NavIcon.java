@@ -10,7 +10,7 @@ import android.view.View;
 /** 底栏用的线性图标：细描边、圆头，跟参考图那种单色线性图标一个路子。 */
 public class NavIcon extends View {
 
-    public static final int COPY = 0, MOVE = 1, TRASH = 2, MORE = 3;
+    public static final int COPY = 0, MOVE = 1, TRASH = 2, MORE = 3, STASH = 4;
 
     private final int kind;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -84,6 +84,23 @@ public class NavIcon extends View {
                 canvas.drawPath(path, p);                              // 桶身
                 canvas.drawLine(9.7f, 9.6f, 9.9f, 15.6f, p);
                 canvas.drawLine(12.3f, 9.6f, 12.1f, 15.6f, p);
+                break;
+            }
+            case STASH: {
+                // 敞口箱 + 向下箭头：往箱子里放东西
+                path.reset();
+                path.moveTo(4.6f, 10.2f);
+                path.lineTo(4.6f, 17.6f);
+                path.lineTo(17.4f, 17.6f);
+                path.lineTo(17.4f, 10.2f);
+                canvas.drawPath(path, p);                              // 箱体
+                canvas.drawLine(3.8f, 9.4f, 18.2f, 9.4f, p);           // 箱口
+                canvas.drawLine(11f, 3.4f, 11f, 8.0f, p);              // 箭头杆
+                path.reset();
+                path.moveTo(8.4f, 5.8f);
+                path.lineTo(11f, 8.4f);
+                path.lineTo(13.6f, 5.8f);
+                canvas.drawPath(path, p);                              // 箭头尖
                 break;
             }
             default: {

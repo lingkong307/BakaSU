@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
             if (selLabel != null) selLabel.animate().alpha(0.42f).setDuration(360).start();
         }
     };
-    private NavBtn btnCopy, btnMove, btnDel;
+    private NavBtn btnStash, btnCopy, btnMove, btnDel;
     private TextView sortBtn;
     private Pane selFrom;      // 选中的文件属于哪一栏（源），活动栏只是“目标”
     private GlassDock dock;    // 底部悬浮玻璃栏
@@ -465,6 +465,9 @@ public class MainActivity extends Activity {
         quick.setHorizontalScrollBarEnabled(false);
         LinearLayout qrow = new LinearLayout(this);
         qrow.setPadding(dp(2), dp(4), dp(2), dp(2));
+        qrow.addView(small("📦 寄存站", new View.OnClickListener() {
+            public void onClick(View v) { openStash(active); }
+        }));
         qrow.addView(small("内部存储", new View.OnClickListener() {
             public void onClick(View v) {
                 if (active != null) openIn(active, "/sdcard");
@@ -533,6 +536,9 @@ public class MainActivity extends Activity {
 
         LinearLayout actionBar = new LinearLayout(this);
         actionBar.setOrientation(LinearLayout.HORIZONTAL);
+        btnStash = navBtn("寄存", NavIcon.STASH, new View.OnClickListener() {
+            public void onClick(View v) { stashSel(); }
+        });
         btnCopy = navBtn("复制", NavIcon.COPY, new View.OnClickListener() {
             public void onClick(View v) { transfer(false); }
         });
@@ -546,6 +552,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) { showMore(); }
         });
         LinearLayout.LayoutParams abp = new LinearLayout.LayoutParams(0, dp(50), 1f);
+        actionBar.addView(btnStash.box, new LinearLayout.LayoutParams(0, dp(50), 1f));
         actionBar.addView(btnCopy.box, abp);
         actionBar.addView(btnMove.box, new LinearLayout.LayoutParams(0, dp(50), 1f));
         actionBar.addView(btnDel.box, new LinearLayout.LayoutParams(0, dp(50), 1f));
@@ -1865,6 +1872,142 @@ public class MainActivity extends Activity {
 
     // ---------------- 文件操作 ----------------
 
+    // ---------------- 寄存站 ----------------
+    // 寄存站放在应用私有数据目录里：/data/data/<包名>/files/stash
+    // 这样用备份工具（Swift Backup / 钛备份 / TWRP 备份 /data）连应用数据一起备份，
+    // 卸载或刷机后恢复应用数据，寄存的文件原样还在，不需要额外挂外部存储。
+
+    private File stashDir() {
+        File d = new File(getFilesDir(), "stash");
+        if (!d.exists()) {
+            try { d.mkdirs(); } catch (Throwable t) { }
+        }
+        return d;
+    }
+
+    private String stashPath() {
+        return stashDir().getAbsolutePath();
+    }
+
+    /** 是不是已经在寄存站里面（避免把寄存站自己再寄存一份）。 */
+    private boolean inStash(String path) {
+        if (path == null) return false;
+        String root = stashPath();
+        return path.equals(root) || path.startsWith(root + "/");
+    }
+
+    /** 在当前活动栏打开寄存站。 */
+    private void openStash(Pane pane) {
+        Pane p = pane == null ? active : pane;
+        if (p == null) return;
+        stashDir();
+        if (p.archive != null) {
+            toast("这一栏在压缩包里，先退出压缩包");
+            return;
+        }
+        openIn(p, stashPath());
+    }
+
+    /** 把选中的条目复制一份到寄存站（原文件不动）。 */
+    private void stashSel() {
+        final Pane from = srcPane();
+        if (from == null) return;
+        ArrayList<String> raw = selPaths(from);
+        if (raw.isEmpty()) {
+            toast("先选中要寄存的文件，再点「寄存」");
+            return;
+        }
+        final ArrayList<String> paths = new ArrayList<String>();
+        for (int i = 0; i < raw.size(); i++) {
+            if (!inStash(raw.get(i))) paths.add(raw.get(i));
+        }
+        if (paths.isEmpty()) {
+            toast("这些已经在寄存站里了");
+            return;
+        }
+        final String dest = stashPath();
+        if (from.archive != null) {
+            final String archive = from.archive;
+            showProgress("正在寄存…");
+            new Thread(new Runnable() {
+                public void run() {
+                    final int ok = ArchiveUtil.extract(MainActivity.this, archive, paths, dest);
+                    ui.post(new Runnable() {
+                        public void run() {
+                            hideProgress();
+                            toast("已寄存 " + ok + " 项到寄存站");
+                            exitSelect(from);
+                            reload(from);
+                            askOpenStash(dest);
+                        }
+                    });
+                }
+            }).start();
+            return;
+        }
+
+        transferPolicy = -1;
+        showProgress("正在寄存…", true);
+        new Thread(new Runnable() {
+            public void run() {
+                final Transfer.Stats st = Transfer.run(paths, dest, false, new Transfer.Cb() {
+                    public void progress(final String name, final long done, final long total,
+                                         final int idx, final int count) {
+                        ui.post(new Runnable() {
+                            public void run() {
+                                if (progBar == null || progTv == null) return;
+                                int pct = total > 0 ? (int) (done * 1000 / total) : 0;
+                                progBar.setProgress(pct);
+                                StringBuilder sb = new StringBuilder();
+                                sb.append(idx + 1).append('/').append(count).append("  ");
+                                if (total > 0) sb.append(pct / 10).append("%  ");
+                                sb.append(human(done));
+                                if (total > 0) sb.append(" / ").append(human(total));
+                                sb.append("\n").append(name.length() > 46
+                                        ? "…" + name.substring(name.length() - 46) : name);
+                                progTv.setText(sb.toString());
+                            }
+                        });
+                    }
+
+                    public int conflict(String name) {
+                        return resolveConflict(name);
+                    }
+
+                    public boolean cancelled() {
+                        return progCancelFlag;
+                    }
+                });
+
+                ui.post(new Runnable() {
+                    public void run() {
+                        hideProgress();
+                        StringBuilder sb = new StringBuilder("已寄存 ").append(st.copied).append(" 项");
+                        if (st.skipped > 0) sb.append("，跳过 ").append(st.skipped);
+                        if (st.failed > 0) sb.append("，失败 ").append(st.failed);
+                        if (st.failed > 0 && st.lastError != null) {
+                            toast(sb.toString() + "（" + st.lastError + "）");
+                        } else {
+                            toast(sb.toString());
+                        }
+                        exitSelect(from);
+                        reload(from);
+                        if (st.copied > 0) askOpenStash(dest);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** 寄存完问一句要不要直接看；顺手把路径摊开给人认。 */
+    private void askOpenStash(final String dest) {
+        Sheet.message(this, "已放进寄存站",
+                "位置：" + dest + "\n随应用数据一起备份，卸载或刷机后恢复应用数据即可原样读回。",
+                new String[]{"好", "去看"}, new Runnable[]{null, new Runnable() {
+                    public void run() { openStash(active); }
+                }});
+    }
+
     /** 双栏搬运：普通目录复制/移动，压缩包内改为解压。 */
     private void transfer(final boolean move) {
         final Pane from = srcPane();
@@ -2540,6 +2683,7 @@ public class MainActivity extends Activity {
             items.add("权限（chmod）");
             items.add("属性");
             items.add("分享");
+            items.add("寄存到寄存站");
             items.add("复制路径");
             items.add("重命名为");
             items.add("删除");
@@ -2596,6 +2740,29 @@ public class MainActivity extends Activity {
             ArrayList<String> one2 = new ArrayList<String>();
             one2.add(it.path);
             sharePaths(one2);
+        } else if (label.equals("寄存到寄存站")) {
+            final String dest = stashPath();
+            stashDir();
+            showProgress("正在寄存…");
+            final String src = it.path;
+            new Thread(new Runnable() {
+                public void run() {
+                    ArrayList<String> one = new ArrayList<String>();
+                    one.add(src);
+                    final Transfer.Stats st = Transfer.run(one, dest, false, null);
+                    ui.post(new Runnable() {
+                        public void run() {
+                            hideProgress();
+                            if (st.copied > 0) {
+                                toast("已寄存：" + Shell.baseName(src));
+                                askOpenStash(dest);
+                            } else {
+                                toast("寄存失败：" + (st.lastError == null ? "未知原因" : st.lastError));
+                            }
+                        }
+                    });
+                }
+            }).start();
         } else if (label.equals("复制路径")) {
             copyPath(it.path);
         } else if (label.equals("重命名为")) {
@@ -2983,6 +3150,7 @@ public class MainActivity extends Activity {
         if (label.equals("文本编辑") || label.equals("编辑脚本")) return "✏";
         if (label.equals("权限（chmod）")) return "🔐";
         if (label.equals("属性")) return "ⓘ";
+        if (label.equals("寄存到寄存站")) return "📦";
         if (label.equals("分享")) return "⇪";
         if (label.equals("复制路径")) return "⧉";
         if (label.equals("重命名为")) return "✎";
@@ -3066,8 +3234,8 @@ public class MainActivity extends Activity {
     }
 
     private void quickJump() {
-        final String[] names = new String[]{"根目录 /", "内部存储 /sdcard", "/data", "/data/adb", "/data/local/tmp", "/system/etc", "/system/app", "应用私有目录"};
-        final String[] paths = new String[]{"/", "/sdcard", "/data", "/data/adb", "/data/local/tmp", "/system/etc", "/system/app", getFilesDir().getParent()};
+        final String[] names = new String[]{"根目录 /", "内部存储 /sdcard", "/data", "/data/adb", "/data/local/tmp", "/system/etc", "/system/app", "应用私有目录", "寄存站"};
+        final String[] paths = new String[]{"/", "/sdcard", "/data", "/data/adb", "/data/local/tmp", "/system/etc", "/system/app", getFilesDir().getParent(), stashPath()};
         Runnable[] jr = new Runnable[names.length];
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
