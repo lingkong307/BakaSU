@@ -2965,16 +2965,51 @@ public class MainActivity extends Activity {
         File d = ShareProvider.dir(this);
         String name = Shell.baseName(path);
         if (name == null || name.length() == 0) return null;
-        File dst = new File(d, name);
-        Shell.exec("cp -f " + Shell.q(path) + " " + Shell.q(dst.getAbsolutePath()));
+        final File dst = new File(d, name);
+        final String dabs = dst.getAbsolutePath();
+        // 上次可能留下 root 属主的同名文件，先清掉，否则 cp 覆盖后权限还是旧的
+        if (dst.exists()) {
+            Shell.exec("rm -f " + Shell.q(dabs));
+        }
+        Shell.exec("cp -f " + Shell.q(path) + " " + Shell.q(dabs));
+        // root 的 cp 产出的文件属主是 root、权限可能是 600：
+        // 本进程（提供 content:// 的那个）和安装器的扫描进程都会读不到，直接报 EACCES。
+        final int myUid = android.os.Process.myUid();
+        Shell.exec("chmod 644 " + Shell.q(dabs)
+                + "; chown " + myUid + ":" + myUid + " " + Shell.q(dabs));
         if (!dst.isFile() || dst.length() == 0) {
             // 应用自己可能 stat 不到源文件，但 cp 是 root 做的，落盘再确认一次
-            if (!Shell.exists(dst.getAbsolutePath())) {
+            if (!Shell.exists(dabs)) {
                 toast("复制到临时目录失败");
                 return null;
             }
         }
+        // 再验一次「本进程真的能读到」，读不到就放宽权限重来，
+        // 免得外面拿到一个打不开的 content:// 才报 EACCES。
+        if (!appCanRead(dabs)) {
+            Shell.exec("chmod 666 " + Shell.q(dabs)
+                    + "; chown " + myUid + ":" + myUid + " " + Shell.q(dabs));
+            if (!appCanRead(dabs)) {
+                toast("临时文件读不了，换个目录再试");
+                return null;
+            }
+        }
         return ShareProvider.uriFor(this, dst);
+    }
+
+    /** 本进程能不能真的打开这个文件（属主/权限配错时 open 会 EACCES）。 */
+    private boolean appCanRead(String path) {
+        java.io.FileInputStream fis = null;
+        try {
+            fis = new java.io.FileInputStream(path);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (fis != null) {
+                try { fis.close(); } catch (Throwable t) { }
+            }
+        }
     }
 
     /** 弹系统的「用其他方式打开」——就是 QQ 长按文件那个面板。 */
@@ -3005,11 +3040,33 @@ public class MainActivity extends Activity {
     /** 调系统安装器装 apk。 */
     private void installApk(String path) {
         if (path == null) return;
-        Uri u = stageForView(path);
+        final Uri u = stageForView(path);
         if (u == null) return;
+        final String name = Shell.baseName(path);
+
+        // MIUI 的流程是：安装器收下 URI → 转给「安全中心」的扫描进程 → 再回安装器。
+        // 那个扫描进程不在 Intent 的授权链上，只能提前把读权限点对点授给它，
+        // 否则它 open 的时候就是 open failed: EACCES (Permission denied)。
+        String[] readers = new String[]{
+                "com.miui.packageinstaller",
+                "com.android.packageinstaller",
+                "com.google.android.packageinstaller",
+                "com.miui.securitycenter",
+                "com.lbe.security.miui",
+        };
+        for (int k = 0; k < readers.length; k++) {
+            try {
+                grantUriPermission(readers[k], u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Throwable t) { }
+        }
+
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(u, "application/vnd.android.package-archive");
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        // ClipData 是老系统上把授权跟着数据一起带走的关键，缺了它只有 target 拿到权限
+        try {
+            i.setClipData(ClipData.newUri(getContentResolver(), name, u));
+        } catch (Throwable t) { }
         try {
             startActivity(i);
         } catch (Throwable t) {
