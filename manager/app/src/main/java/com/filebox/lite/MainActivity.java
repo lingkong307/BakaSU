@@ -11,6 +11,7 @@ import android.content.pm.ResolveInfo;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
@@ -52,12 +53,22 @@ import java.util.Comparator;
 /** 双栏文件管理器：任意一栏都可以钻进压缩包逐层浏览。 */
 public class MainActivity extends Activity {
 
-    private static final int BG = Color.parseColor("#0E0F12");
-    private static final int BAR = Color.parseColor("#171920");
-    private static final int TXT = Color.parseColor("#EDEDF0");
-    private static final int MUTE = Color.parseColor("#8A8E98");
-    private static final int ACCENT = Color.parseColor("#4C8DFF");
-    private static final int ACTIVE_BG = Color.parseColor("#22344F");
+    private int BG, BAR, TXT, MUTE, ACCENT, ACTIVE_BG;
+    /** 上一次解析到的系统夜间状态：只有它变了才重建，转屏不能重建。 */
+    private boolean nightNow;
+
+    /** 深浅两套只在这里算一次：换外观走 recreate，玻璃镜像都按新底色重采。 */
+    private void loadSkin() {
+        Skin.init(this, getIntent());
+        nightNow = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        BG = Skin.bg();
+        BAR = Skin.bar();
+        TXT = Skin.text();
+        MUTE = Skin.mute();
+        ACCENT = Skin.accent();
+        ACTIVE_BG = Skin.selBg();
+    }
 
     private Pane left;
     private Pane right;
@@ -119,6 +130,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        loadSkin();
         edgeToEdge();
         sortMode = sp().getInt("sort", 0);
         buildUi();
@@ -218,7 +230,7 @@ public class MainActivity extends Activity {
             progCancel = new TextView(this);
             progCancel.setText("中断");
             progCancel.setTextSize(13);
-            progCancel.setTextColor(0xFF9FC0FF);
+            progCancel.setTextColor(ACCENT);
             progCancel.setGravity(Gravity.END);
             progCancel.setPadding(0, dp(12), 0, 0);
             progCancel.setOnClickListener(new View.OnClickListener() {
@@ -298,7 +310,9 @@ public class MainActivity extends Activity {
             w.getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | (Skin.light() ? (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : 0));
             if (Build.VERSION.SDK_INT >= 21) {
                 w.setStatusBarColor(Color.TRANSPARENT);
                 w.setNavigationBarColor(Color.TRANSPARENT);
@@ -397,7 +411,7 @@ public class MainActivity extends Activity {
         panes.addView(wrapPane(left), new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         View div = new View(this);
-        div.setBackgroundColor(Color.parseColor("#1B202A"));
+        div.setBackgroundColor(Skin.paneDivider());
         panes.addView(div, new LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
         panes.addView(wrapPane(right), new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
@@ -436,7 +450,7 @@ public class MainActivity extends Activity {
         topDock = new GlassDock(this);
 
         topDock.setRadiusDp(0);
-        topDock.setSurface(0x66262E3A, 0x661B212B);
+        topDock.setSurface(Skin.topDockTop(), Skin.topDockBot());
         topDock.setBottomLine(true);
 
         topBox = new LinearLayout(this);
@@ -503,7 +517,7 @@ public class MainActivity extends Activity {
         hrow.setOrientation(LinearLayout.HORIZONTAL);
         hrow.addView(left.headerBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         View hd = new View(this);
-        hd.setBackgroundColor(Color.parseColor("#1B202A"));
+        hd.setBackgroundColor(Skin.paneDivider());
         hrow.addView(hd, new LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
         hrow.addView(right.headerBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         topBox.addView(hrow);
@@ -526,9 +540,9 @@ public class MainActivity extends Activity {
 
         dock.setRadiusDp(30);
         dock.setPill(true);                       // 悬浮胶囊：圆角 = 高度一半
-        dock.setSurface(0x2E46536B, 0x24323D4F);  // 乳玻璃：参考图那颗胶囊的浓度
+        dock.setSurface(Skin.dockTop(), Skin.dockBot());  // 乳玻璃：参考图那颗胶囊的浓度
         dock.setTranslucent(true);                // 不再自己采样，靠下面那层 GPU 模糊
-        dock.setSurfaceAlpha(96);                 // 乳面再透一点，模糊才看得出来
+        dock.setSurfaceAlpha(Skin.light() ? 214 : 96);   // 浅色底上乳面得更实，不然白茫茫一片                 // 乳面再透一点，模糊才看得出来
 
         LinearLayout dockBox = new LinearLayout(this);
         dockBox.setOrientation(LinearLayout.VERTICAL);
@@ -557,7 +571,7 @@ public class MainActivity extends Activity {
 
         // 状态行不再塞进胶囊里，改成浮在胶囊上方的一枚小字签
         selLabel = new TextView(this);
-        selLabel.setTextColor(0xFFB6BCC9);
+        selLabel.setTextColor(Skin.light() ? MUTE : 0xFFB6BCC9);
         selLabel.setTextSize(10);
         selLabel.setSingleLine(true);
         selLabel.setEllipsize(TextUtils.TruncateAt.END);
@@ -566,9 +580,9 @@ public class MainActivity extends Activity {
         selLabel.setText("横滑连选 · 长按进入多选");
         selLabel.setPadding(dp(12), dp(6), dp(12), dp(6));
         GradientDrawable slBg = new GradientDrawable();
-        slBg.setColor(0xE012151B);
+        slBg.setColor(Skin.light() ? 0xF2FFFFFF : 0xE012151B);
         slBg.setCornerRadius(dp(13));
-        slBg.setStroke(dp(1), 0x24FFFFFF);
+        slBg.setStroke(dp(1), Skin.ink(0x24));
         selLabel.setBackground(slBg);
 
         dock.addView(dockBox, new FrameLayout.LayoutParams(
@@ -651,7 +665,7 @@ public class MainActivity extends Activity {
         TextView t1 = new TextView(this);
         t1.setText("这里什么都没有");
         t1.setTextSize(13);
-        t1.setTextColor(0xFF9AA0AC);
+        t1.setTextColor(Skin.faint());
         t1.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams t1lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -660,7 +674,7 @@ public class MainActivity extends Activity {
         TextView t2 = new TextView(this);
         t2.setText("空目录，或者这一层没有读取权限");
         t2.setTextSize(10.5f);
-        t2.setTextColor(0xFF6C727E);
+        t2.setTextColor(Skin.faint());
         t2.setGravity(Gravity.CENTER);
         t2.setSingleLine(false);
         LinearLayout.LayoutParams t2lp = new LinearLayout.LayoutParams(
@@ -696,7 +710,7 @@ public class MainActivity extends Activity {
         mR = mirrorList(right.ad);
         row.addView(mL, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         View d = new View(this);
-        d.setBackgroundColor(Color.parseColor("#1B202A"));
+        d.setBackgroundColor(Skin.paneDivider());
         row.addView(d, new LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
         row.addView(mR, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         b.addView(row, new FrameLayout.LayoutParams(
@@ -831,7 +845,7 @@ public class MainActivity extends Activity {
         p.pathTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         p.pathTv.setIncludeFontPadding(false);
         p.pathTv.setPadding(dp(9), dp(6), dp(9), dp(6));
-        p.pathTv.setBackground(Fx.ripple(0x1FFFFFFF, null, 9, p.pathTv));
+        p.pathTv.setBackground(Fx.ripple(Skin.ink(0x1F), null, 9, p.pathTv));
         p.pathTv.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 setActive(p);
@@ -861,9 +875,9 @@ public class MainActivity extends Activity {
         btnUp.setGravity(Gravity.CENTER);
         btnUp.setIncludeFontPadding(false);
         GradientDrawable upBg = new GradientDrawable();
-        upBg.setColor(0x1CFFFFFF);
+        upBg.setColor(Skin.ink(0x14));
         upBg.setCornerRadius(dp(11));
-        upBg.setStroke(dp(1), 0x18FFFFFF);
+        upBg.setStroke(dp(1), Skin.ink(0x18));
         btnUp.setBackground(upBg);
         btnUp.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -1097,9 +1111,10 @@ public class MainActivity extends Activity {
 
     /** 半透明白 + 顶部微亮的竖向渐变 + 1px 亮边，叠在模糊底上就是玻璃片。 */
     private android.graphics.drawable.StateListDrawable glassPill(boolean accent) {
-        int top = accent ? 0x704C8DFF : 0x14FFFFFF;
-        int bot = accent ? 0x304C8DFF : 0x08FFFFFF;
-        int line = accent ? 0x994C8DFF : 0x1AFFFFFF;
+        final boolean lt = Skin.light();
+        int top = accent ? Skin.accentA(lt ? 0x2E : 0x70) : Skin.ink(lt ? 0x0A : 0x14);
+        int bot = accent ? Skin.accentA(lt ? 0x18 : 0x30) : Skin.ink(lt ? 0x04 : 0x08);
+        int line = accent ? Skin.accentA(lt ? 0x66 : 0x99) : Skin.ink(lt ? 0x16 : 0x1A);
 
         GradientDrawable idle = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{ top, bot });
@@ -1107,10 +1122,10 @@ public class MainActivity extends Activity {
         idle.setStroke(dp(1), line);
 
         GradientDrawable pressed = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{ accent ? 0x664C8DFF : 0x40FFFFFF,
-                        accent ? 0x334C8DFF : 0x26FFFFFF });
+                new int[]{ accent ? Skin.accentA(lt ? 0x44 : 0x66) : Skin.ink(lt ? 0x14 : 0x40),
+                        accent ? Skin.accentA(lt ? 0x22 : 0x33) : Skin.ink(lt ? 0x0A : 0x26) });
         pressed.setCornerRadius(dp(14));
-        pressed.setStroke(dp(1), accent ? 0x994C8DFF : 0x40FFFFFF);
+        pressed.setStroke(dp(1), accent ? Skin.accentA(lt ? 0x66 : 0x99) : Skin.ink(lt ? 0x1A : 0x40));
 
         android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
         s.addState(new int[]{ android.R.attr.state_pressed }, pressed);
@@ -1172,7 +1187,7 @@ public class MainActivity extends Activity {
     private android.graphics.drawable.StateListDrawable navPressBg() {
         android.graphics.drawable.StateListDrawable sd = new android.graphics.drawable.StateListDrawable();
         GradientDrawable pressed = new GradientDrawable();
-        pressed.setColor(0x22FFFFFF);
+        pressed.setColor(Skin.ink(0x12));
         pressed.setCornerRadius(dp(18));
         sd.addState(new int[]{android.R.attr.state_pressed}, pressed);
         GradientDrawable idle = new GradientDrawable();
@@ -1195,9 +1210,9 @@ public class MainActivity extends Activity {
         tv.setGravity(Gravity.CENTER);
         tv.setPadding(dp(8), dp(5), dp(8), dp(5));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0x1AFFFFFF);
+        g.setColor(Skin.ink(0x0E));
         g.setCornerRadius(dp(13));
-        g.setStroke(dp(1), 0x1FFFFFFF);
+        g.setStroke(dp(1), Skin.ink(0x16));
         tv.setBackground(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = dp(4);
@@ -1217,12 +1232,12 @@ public class MainActivity extends Activity {
 
     private void stylePane(Pane p, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(on ? 0x4022344F : Color.TRANSPARENT);
+        g.setColor(on ? (Skin.light() ? Skin.accentA(0x1F) : 0x4022344F) : Color.TRANSPARENT);
         g.setCornerRadius(dp(9));
-        if (on) g.setStroke(dp(1), 0x33A9C6FF);
+        if (on) g.setStroke(dp(1), Skin.light() ? Skin.accentA(0x44) : 0x33A9C6FF);
         p.root.setBackground(g);
         p.header.setBackgroundColor(Color.TRANSPARENT);
-        p.pathTv.setTextColor(on ? Color.WHITE : MUTE);
+        p.pathTv.setTextColor(on ? TXT : MUTE);
     }
 
     // ---------------- 导航 ----------------
@@ -1621,9 +1636,9 @@ public class MainActivity extends Activity {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(14), dp(14), dp(14), dp(12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF181B21);
+        bg.setColor(Skin.light() ? 0xFFFFFFFF : 0xFF181B21);
         bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1), 0x1FFFFFFF);
+        bg.setStroke(dp(1), Skin.ink(0x1C));
         sheet.setBackground(bg);
 
         TextView title = new TextView(this);
@@ -1663,9 +1678,9 @@ public class MainActivity extends Activity {
                 box.setGravity(Gravity.CENTER);
                 box.setClickable(true);
                 GradientDrawable g = new GradientDrawable();
-                g.setColor(0x14FFFFFF);
+                g.setColor(Skin.ink(0x14));
                 g.setCornerRadius(dp(14));
-                g.setStroke(dp(1), 0x12FFFFFF);
+                g.setStroke(dp(1), Skin.ink(0x12));
                 box.setBackground(g);
                 TextView ic = new TextView(this);
                 ic.setText(glyph);
@@ -3276,6 +3291,7 @@ public class MainActivity extends Activity {
         final ArrayList<String> items = new ArrayList<String>();
         items.add("快速跳转（活动栏）");
         items.add("排序方式：" + sortName());
+        items.add("外观：" + Skin.modeName(this));
         if (active != null && active.archive != null) items.add("整个压缩包解压到另一栏");
         items.add("打开终端");
         items.add("系统分区挂载为读写");
@@ -3298,11 +3314,51 @@ public class MainActivity extends Activity {
         Sheet.show(this, null, null, sheet);
     }
 
+    /** 外观：跟随系统 / 浅色 / 深色。选了就重建界面，玻璃按新底色重采。 */
+    private void showAppearance() {
+        final int cur = Skin.mode(this);
+        String[] names = {"跟随系统", "浅色", "深色"};
+        String[] notes = {"跟着手机日夜模式自动切", "始终乳白玻璃", "始终暗色玻璃"};
+        ArrayList<Sheet.Item> list = new ArrayList<Sheet.Item>();
+        for (int i = 0; i < names.length; i++) {
+            final int m = i;
+            Sheet.Item it = new Sheet.Item(i == 0 ? "🌗" : (i == 1 ? "☀️" : "🌙"), names[i]);
+            it.note(notes[i]);
+            it.check(cur == i);
+            it.run(new Runnable() {
+                public void run() { pickSkin(m); }
+            });
+            list.add(it);
+        }
+        Sheet.show(this, "外观", "文件盒与管理器同色系，强调色跟着管理器走", list);
+    }
+
+    private void pickSkin(int m) {
+        if (Skin.mode(this) == m) return;
+        Skin.setMode(this, m);
+        recreate();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        // 清单里声明了 uiMode，系统不会自己重建：只有日夜模式真的翻了才重建，
+        // 转屏/改字号这些都只是普通配置变化，重建会把滚动位置和选择一起丢掉。
+        boolean night = (c.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        if (Skin.mode(this) == Skin.FOLLOW && night != nightNow) {
+            nightNow = night;
+            recreate();
+        }
+    }
+
     private void mainMenuPick(String label) {
         if (label.startsWith("快速跳转")) {
             quickJump();
         } else if (label.startsWith("排序方式")) {
             showSort();
+        } else if (label.startsWith("外观")) {
+            showAppearance();
         } else if (label.startsWith("整个压缩包")) {
             extractWhole();
         } else if (label.startsWith("排序：")) {

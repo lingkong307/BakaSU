@@ -98,7 +98,7 @@ public class Sheet {
 
         final LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(new PanelBg(0xB81C202A, 0xAE15181E, dp(a, 22)));
+        card.setBackground(new PanelBg(Skin.cardTop(), Skin.cardBot(), dp(a, 22)));
         card.setClipToOutline(true);
         card.setElevation(dp(a, 18));
 
@@ -108,7 +108,7 @@ public class Sheet {
         handleRow.setPadding(0, dp(a, 9), 0, dp(a, 3));
         View handle = new View(a);
         GradientDrawable hb = new GradientDrawable();
-        hb.setColor(0x33FFFFFF);
+        hb.setColor(Skin.ink(0x30));
         hb.setCornerRadius(dp(a, 2));
         handle.setBackground(hb);
         handleRow.addView(handle, new LinearLayout.LayoutParams(dp(a, 34), dp(a, 4)));
@@ -117,7 +117,7 @@ public class Sheet {
         if (title != null && title.length() > 0) {
             TextView t = new TextView(a);
             t.setText(title);
-            t.setTextColor(0xFFF1F2F5);
+            t.setTextColor(Skin.text());
             t.setTextSize(15.5f);
             t.setTypeface(null, android.graphics.Typeface.BOLD);
             t.setSingleLine(true);
@@ -129,7 +129,7 @@ public class Sheet {
         if (sub != null && sub.length() > 0) {
             TextView s = new TextView(a);
             s.setText(sub);
-            s.setTextColor(0xFF8A8E98);
+            s.setTextColor(Skin.mute());
             s.setTextSize(11.5f);
             s.setSingleLine(true);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -156,7 +156,7 @@ public class Sheet {
             row.setClickable(true);
             row.setFocusable(true);
             // 水墨按压：整行圆角遮罩
-            RippleDrawable rip = new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF),
+            RippleDrawable rip = new RippleDrawable(ColorStateList.valueOf(Skin.ink(0x18)),
                     null, roundRect(dp(a, 12), 0xFFFFFFFF));
             row.setBackground(rip);
 
@@ -173,7 +173,7 @@ public class Sheet {
 
             TextView label = new TextView(a);
             label.setText(it.label);
-            label.setTextColor(it.danger ? 0xFFFF7B7B : 0xFFEDF0F5);
+            label.setTextColor(it.danger ? Skin.danger() : Skin.text());
             label.setTextSize(14.5f);
             label.setIncludeFontPadding(false);
             row.addView(label, new LinearLayout.LayoutParams(0,
@@ -184,7 +184,7 @@ public class Sheet {
                 TextView nt = new TextView(a);
                 nt.setText(right);
                 nt.setTextSize(12);
-                nt.setTextColor(it.checked ? 0xFF6EA8FF : 0xFF8A8E98);
+                nt.setTextColor(it.checked ? Skin.sheetAccent() : Skin.mute());
                 nt.setIncludeFontPadding(false);
                 nt.setPadding(dp(a, 10), 0, 0, 0);
                 row.addView(nt, new LinearLayout.LayoutParams(
@@ -204,7 +204,7 @@ public class Sheet {
 
             if (i < items.size() - 1) {
                 View line = new View(a);
-                line.setBackgroundColor(0x12FFFFFF);
+                line.setBackgroundColor(Skin.ink(0x12));
                 LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(a, 1)));
                 llp.leftMargin = dp(a, 18);
@@ -216,7 +216,7 @@ public class Sheet {
 
         // 取消
         View cut = new View(a);
-        cut.setBackgroundColor(0x1CFFFFFF);
+        cut.setBackgroundColor(Skin.ink(0x14));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(a, 1)));
         card.addView(cut, clp);
@@ -224,12 +224,12 @@ public class Sheet {
         TextView cancel = new TextView(a);
         cancel.setText("取消");
         cancel.setTextSize(14.5f);
-        cancel.setTextColor(0xFF9AA0AC);
+        cancel.setTextColor(Skin.mute());
         cancel.setGravity(Gravity.CENTER);
         cancel.setIncludeFontPadding(false);
         cancel.setMinHeight(dp(a, 48));
         cancel.setClickable(true);
-        cancel.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1CFFFFFF), null,
+        cancel.setBackground(new RippleDrawable(ColorStateList.valueOf(Skin.ink(0x14)), null,
                 roundRect(dp(a, 16), 0xFFFFFFFF)));
         cancel.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { dismiss(dlg, card); }
@@ -314,7 +314,7 @@ public class Sheet {
         if (Build.VERSION.SDK_INT >= 30) {
             try { w.setDecorFitsSystemWindows(false); } catch (Throwable t) { }
         }
-        w.setBackgroundDrawable(new ColorDrawable(0x9C0A0C10));
+        w.setBackgroundDrawable(new ColorDrawable(Skin.light() ? 0x6607080B : 0x9C0A0C10));
     }
 
     /** 只负责整屏压暗的那层底，压暗进度可动画。 */
@@ -416,7 +416,7 @@ public class Sheet {
             c.restoreToCount(save);
             save = c.save();
             c.clipPath(cp);
-            c.drawColor(0x16FFFFFF);   // 玻璃上沿那点提亮
+            c.drawColor(Skin.ink(0x0A));   // 玻璃上沿那点提亮
             c.restoreToCount(save);
             // 卡片还在弹入（透明度/位移没走完）就一直重画，玻璃跟着卡片走；
             // 落位之后停手 —— 面板是模态的，背后不会自己动，没必要空转。
@@ -485,7 +485,7 @@ public class Sheet {
         }
         if (live != null) {
             final float rd = dpF(a, radiusDp);
-            card.setBackground(new PanelBg(0x8E1C202A, 0x8615181E, rd));
+            card.setBackground(new PanelBg(Skin.cardTopTranslucent(), Skin.cardBotTranslucent(), rd));
             final LiveGlass lg = live;
             card.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 public void onLayoutChange(View v, int l, int t, int r, int b,
@@ -494,7 +494,7 @@ public class Sheet {
                 }
             });
             live.onFail = new Runnable() {
-                public void run() { card.setBackground(new PanelBg(0xB81C202A, 0xAE15181E, rd)); }
+                public void run() { card.setBackground(new PanelBg(Skin.cardTop(), Skin.cardBot(), rd)); }
             };
             live.setAlpha(0f);
             live.animate().alpha(1f).setDuration(Fx.PANEL_IN)
@@ -553,13 +553,13 @@ public class Sheet {
 
             // 顶部渗光：玻璃的上沿被光照亮
             float gh = r.height() * 0.10f;
-            p.setShader(new LinearGradient(0, r.top, 0, r.top + gh, 0x14FFFFFF, 0x00FFFFFF,
+            p.setShader(new LinearGradient(0, r.top, 0, r.top + gh, Skin.ink(0x12), 0x00FFFFFF,
                     Shader.TileMode.CLAMP));
             c.drawRect(r.left, r.top, r.right, r.top + gh, p);
 
             // 底部内阴影：面板沉下去一点
             float sh = Math.min(r.height() * 0.12f, r.height());
-            p.setShader(new LinearGradient(0, r.bottom - sh, 0, r.bottom, 0x00000000, 0x24000000,
+            p.setShader(new LinearGradient(0, r.bottom - sh, 0, r.bottom, 0x00000000, (Skin.light() ? 0x1A000000 : 0x24000000),
                     Shader.TileMode.CLAMP));
             c.drawRect(r.left, r.bottom - sh, r.right, r.bottom, p);
 
@@ -568,7 +568,7 @@ public class Sheet {
             p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.5f);
-            p.setColor(0x33FFFFFF);
+            p.setColor(Skin.ink(0x30));
             r.inset(0.75f, 0.75f);
             c.drawRoundRect(r, radius, radius, p);
         }
@@ -585,7 +585,7 @@ public class Sheet {
 
     /** 外部要用同一套面板底色（比如进度卡）。 */
     public static Drawable panel(Activity a, float radiusDp) {
-        return new PanelBg(0xB81C202A, 0xAE15181E, dpF(a, radiusDp));
+        return new PanelBg(Skin.cardTop(), Skin.cardBot(), dpF(a, radiusDp));
     }
 
     /** 全屏压暗 + 卡片矩形内画糊掉的背景。 */
@@ -873,13 +873,13 @@ public class Sheet {
     }
 
     private static Drawable cardBg(Activity a) {
-        return new PanelBg(0xB81C202A, 0xAE15181E, dp(a, 20));
+        return new PanelBg(Skin.cardTop(), Skin.cardBot(), dp(a, 20));
     }
 
     private static TextView titleView(Activity a, String title) {
         TextView t = new TextView(a);
         t.setText(title);
-        t.setTextColor(0xFFF1F2F5);
+        t.setTextColor(Skin.text());
         t.setTextSize(15.5f);
         t.setTypeface(null, android.graphics.Typeface.BOLD);
         t.setIncludeFontPadding(false);
@@ -892,12 +892,12 @@ public class Sheet {
         TextView b = new TextView(a);
         b.setText(label);
         b.setTextSize(14);
-        b.setTextColor(danger ? 0xFFFF7B7B : (accent ? 0xFF6EA8FF : 0xFF9AA0AC));
+        b.setTextColor(danger ? Skin.danger() : (accent ? Skin.sheetAccent() : Skin.mute()));
         b.setGravity(Gravity.CENTER);
         b.setIncludeFontPadding(false);
         b.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 10));
         b.setClickable(true);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1CFFFFFF), null,
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(Skin.ink(0x14)), null,
                 roundRect(dp(a, 14), 0xFFFFFFFF)));
         b.setOnClickListener(l);
         return b;
@@ -941,7 +941,7 @@ public class Sheet {
 
         TextView body = new TextView(a);
         body.setText(msg);
-        body.setTextColor(0xFFB9BDC7);
+        body.setTextColor(Skin.light() ? 0xFF5D626C : 0xFFB9BDC7);
         body.setTextSize(12.8f);
         body.setLineSpacing(dp(a, 3), 1f);
         body.setIncludeFontPadding(false);
@@ -1021,14 +1021,14 @@ public class Sheet {
         final android.widget.EditText et = new android.widget.EditText(a);
         et.setText(value == null ? "" : value);
         et.setHint(hint == null ? "" : hint);
-        et.setHintTextColor(0xFF6F7480);
-        et.setTextColor(0xFFEDF0F5);
+        et.setHintTextColor(Skin.faint());
+        et.setTextColor(Skin.text());
         et.setTextSize(14);
         et.setSingleLine(true);
         et.setSelectAllOnFocus(true);
         et.setIncludeFontPadding(false);
         et.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
-        et.setBackground(roundRect(dp(a, 12), 0xFF20242E));
+        et.setBackground(roundRect(dp(a, 12), Skin.fieldBg()));
         et.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

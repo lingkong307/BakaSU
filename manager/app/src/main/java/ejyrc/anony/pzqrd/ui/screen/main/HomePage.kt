@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -1107,15 +1108,30 @@ private fun TraceCleanerCard() {
 @Composable
 private fun FileBoxEntryCard() {
     val context = LocalContext.current
+    // 把宿主的强调色带过去：文件盒的浅色/深色皮肤都按它取，跟管理器同一个色系
+    val accent = MaterialTheme.colorScheme.primary
     SettingsBaseWidget(
         icon = Icons.TwoTone.Folder,
         iconSize = 18.dp,
+        iconColor = MaterialTheme.colorScheme.primary,
         title = stringResource(R.string.filebox_title),
         description = stringResource(R.string.filebox_summary),
+        // 这是一级入口，不跟普通条目一个脸色：底色用主色容器，右侧再挂一个"打开"
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        trailingContent = {
+            Text(
+                text = "打开 ›",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        },
         onClick = {
             val ok = runCatching {
                 context.startActivity(
                     Intent().setClassName(context.packageName, "com.filebox.lite.MainActivity")
+                        .putExtra("filebox.accent", accent.toArgb())
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }.isSuccess

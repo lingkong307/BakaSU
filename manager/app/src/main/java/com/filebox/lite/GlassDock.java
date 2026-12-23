@@ -162,7 +162,7 @@ public class GlassDock extends FrameLayout {
     private final float d;
     private int radius;
     /** 乳玻璃面：上浅下深 */
-    private int surfaceTop = 0xB3262A33;
+    private int surfaceTop = 0xB3262A33;   // 调用方会覆盖
     private int surfaceBottom = 0xB3191C23;
     private boolean bottomLine;
     private boolean translucent;
@@ -278,22 +278,26 @@ public class GlassDock extends FrameLayout {
             surfaceS = new LinearGradient(0, 0, 0, h,
                     surfaceTop, surfaceBottom, Shader.TileMode.CLAMP);
             glowS = new LinearGradient(0, 0, 0, px(26),
-                    new int[]{ 0x24FFFFFF, 0x00000000 },
+                    new int[]{ Skin.ink(Skin.light() ? 0x12 : 0x24), 0x00000000 },
                     new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
             shadeS = new LinearGradient(0, h - px(18), 0, h,
-                    new int[]{ 0x00000000, 0x3D000000 },
+                    new int[]{ 0x00000000, Skin.light() ? 0x14000000 : 0x3D000000 },
                     new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
             specS = new LinearGradient(0, 0, w, 0,
-                    new int[]{ 0x00FFFFFF, 0x8CFFFFFF, 0x00FFFFFF },
+                    new int[]{ 0x00FFFFFF, Skin.light() ? 0x3DFFFFFF : 0x8CFFFFFF, 0x00FFFFFF },
                     new float[]{ 0f, 0.40f, 1f }, Shader.TileMode.CLAMP);
             sheenS = new LinearGradient(0, 0, w * 0.7f, h * 0.9f,
-                    new int[]{ 0x10FFFFFF, 0x00000000 },
+                    new int[]{ Skin.ink(Skin.light() ? 0x08 : 0x10), 0x00000000 },
                     new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
             strokeS = new LinearGradient(0, 0, 0, h,
-                    new int[]{ 0x66FFFFFF, 0x2CFFFFFF, 0x18FFFFFF },
+                    new int[]{ Skin.light() ? 0x2EFFFFFF : 0x66FFFFFF,
+                            Skin.light() ? 0x1AFFFFFF : 0x2CFFFFFF,
+                            Skin.light() ? 0x10FFFFFF : 0x18FFFFFF },
                     new float[]{ 0f, 0.5f, 1f }, Shader.TileMode.CLAMP);
             innerS = new LinearGradient(0, 0, 0, h,
-                    new int[]{ 0x3AFFFFFF, 0x14FFFFFF, 0x08FFFFFF },
+                    new int[]{ Skin.light() ? 0x33FFFFFF : 0x3AFFFFFF,
+                            Skin.light() ? 0x10FFFFFF : 0x14FFFFFF,
+                            Skin.light() ? 0x06FFFFFF : 0x08FFFFFF },
                     new float[]{ 0f, 0.45f, 1f }, Shader.TileMode.CLAMP);
         }
         fill.setShader(surfaceS);
@@ -335,7 +339,7 @@ public class GlassDock extends FrameLayout {
         }
 
         if (bottomLine) {
-            lineP.setColor(0x1FFFFFFF);
+            lineP.setColor(Skin.ink(0x1C));
             canvas.drawRect(0, h - px(1), w, h, lineP);
         }
 

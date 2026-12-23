@@ -20,6 +20,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -33,13 +34,7 @@ import android.widget.Toast;
 /** 简易终端：常驻 su/sh，支持 cd 保持、脚本执行、实时输出。 */
 public class TerminalActivity extends Activity implements TerminalShell.Listener {
 
-    private static final int BG = Color.parseColor("#0B0C0F");
-    private static final int BAR = Color.parseColor("#171920");
-    private static final int TXT = Color.parseColor("#D8DCE4");
-    private static final int MUTE = Color.parseColor("#7A7F8A");
-    private static final int ACCENT = Color.parseColor("#4C8DFF");
-    private static final int OKC = Color.parseColor("#5BD08A");
-    private static final int ERRC = Color.parseColor("#FF7A7A");
+    private int BG, BAR, TXT, MUTE, ACCENT, OKC, ERRC;
 
     private TerminalShell shell;
     private TextView outView;
@@ -60,10 +55,19 @@ public class TerminalActivity extends Activity implements TerminalShell.Listener
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Skin.init(this, getIntent());
+        BG = Skin.termBg();
+        BAR = Skin.bar();
+        TXT = Skin.termText();
+        MUTE = Skin.mute();
+        ACCENT = Skin.accent();
+        OKC = Skin.okColor();
+        ERRC = Skin.errColor();
         // 有些 ROM 默认是全屏（键盘浮在内容上），这里强制让窗口跟着键盘缩小
         getWindow().setSoftInputMode(
                 android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                         | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
+        applyBars();
         buildUi();
         startShell(true);
         String cmd = getIntent().getStringExtra("cmd");
@@ -77,6 +81,20 @@ public class TerminalActivity extends Activity implements TerminalShell.Listener
             if (looksInteractive(cmd)) startSession(scriptCmd(cmd));
             else run(cmd);
         }
+    }
+
+    /** 状态栏/导航栏跟着皮肤走，不然浅色页面上挂一排白图标，什么都看不见。 */
+    private void applyBars() {
+        Window w = getWindow();
+        w.setStatusBarColor(BG);
+        w.setNavigationBarColor(BG);
+        int vis = w.getDecorView().getSystemUiVisibility();
+        if (Skin.light()) {
+            vis |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } else {
+            vis &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+        w.getDecorView().setSystemUiVisibility(vis);
     }
 
     private int dp(int v) {
@@ -187,7 +205,7 @@ public class TerminalActivity extends Activity implements TerminalShell.Listener
         input.setFocusableInTouchMode(true);
         input.setCursorVisible(true);
         GradientDrawable ibg = new GradientDrawable();
-        ibg.setColor(Color.parseColor("#22262F"));
+        ibg.setColor(Skin.light() ? 0xFFE9EBF0 : 0xFF22262F);
         ibg.setCornerRadius(dp(9));
         input.setBackground(ibg);
         input.setPadding(dp(10), dp(11), dp(10), dp(11));
@@ -307,7 +325,7 @@ public class TerminalActivity extends Activity implements TerminalShell.Listener
         tv.setTextSize(11);
         tv.setPadding(dp(8), dp(5), dp(8), dp(5));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor("#22262F"));
+        g.setColor(Skin.light() ? 0xFFE9EBF0 : 0xFF22262F);
         g.setCornerRadius(dp(12));
         tv.setBackground(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

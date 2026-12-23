@@ -14,6 +14,23 @@ public final class Ansi {
         public boolean bold = false;
     }
 
+    /** 浅色终端要的是一组压深的色，不然亮黄亮青在白底上等于看不见。 */
+    private static final int[] BASE_LIGHT = {
+            0xFF5B6068,
+            0xFFC62828,
+            0xFF1E8449,
+            0xFF9A6B00,
+            0xFF1E5FD0,
+            0xFF7B1FA2,
+            0xFF00695C,
+            0xFF2A2D34
+    };
+
+    private static final int[] BRIGHT_LIGHT = {
+            0xFF6E737C, 0xFFE53935, 0xFF2E9E5B, 0xFFB07A00,
+            0xFF2F6BE2, 0xFF8E24AA, 0xFF00897B, 0xFF16181C
+    };
+
     private static final int[] BASE = {
             0xFF5A5F6A, // 30 黑，提亮成深灰才看得见
             0xFFFF6B6B, // 31 红
@@ -126,9 +143,9 @@ public final class Ansi {
             } else if (v == 39) {
                 st.fg = -1;
             } else if (v >= 30 && v <= 37) {
-                st.fg = BASE[v - 30];
+                st.fg = (Skin.light() ? BASE_LIGHT : BASE)[v - 30];
             } else if (v >= 90 && v <= 97) {
-                st.fg = BRIGHT[v - 90];
+                st.fg = (Skin.light() ? BRIGHT_LIGHT : BRIGHT)[v - 90];
             }
             // 背景色、下划线等忽略
         }

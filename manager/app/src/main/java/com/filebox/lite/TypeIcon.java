@@ -33,8 +33,16 @@ public class TypeIcon extends View {
     public static final int KIND_APK = 15;
     public static final int KIND_LINK = 16;
 
-    /** 每类一个色，饱和度控制在同一条线上，跟深色底不打架。 */
+    /** 每类一个色，饱和度控制在同一条线上，跟底色不打架；浅色下压深一档。 */
     public static int color(int kind) {
+        int c = colorRaw(kind);
+        if (!Skin.light()) return c;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        r = r * 72 / 100; g = g * 72 / 100; b = b * 72 / 100;
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private static int colorRaw(int kind) {
         switch (kind) {
             case KIND_FOLDER: return 0xFFFFC15C;
             case KIND_IMAGE: return 0xFF4FD1C5;

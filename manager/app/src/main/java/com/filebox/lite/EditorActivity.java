@@ -13,6 +13,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -21,10 +22,7 @@ import android.widget.Toast;
 
 public class EditorActivity extends Activity {
 
-    private static final int BG = Color.parseColor("#0E0F12");
-    private static final int BAR = Color.parseColor("#171920");
-    private static final int TXT = Color.parseColor("#E6E6E9");
-    private static final int MUTE = Color.parseColor("#8A8E98");
+    private int BG, BAR, TXT, MUTE;
     private static final int MAX = 4 * 1024 * 1024;
 
     private String path;
@@ -59,9 +57,15 @@ public class EditorActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Skin.init(this, getIntent());
+        BG = Skin.editorBg();
+        BAR = Skin.bar();
+        TXT = Skin.text();
+        MUTE = Skin.mute();
         path = getIntent().getStringExtra("path");
         presetText = getIntent().getStringExtra("text");
         readonly = getIntent().getBooleanExtra("readonly", false);
+        applyBars();
         buildUi();
         // 宿主的预测性返回已开启，必须显式接住，否则「有未保存修改」的确认会被跳过
         BackBridge.bind(this, new Runnable() {
@@ -82,6 +86,20 @@ public class EditorActivity extends Activity {
             return;
         }
         load();
+    }
+
+    /** 状态栏/导航栏跟着皮肤走，不然浅色页面上挂一排白图标，什么都看不见。 */
+    private void applyBars() {
+        Window w = getWindow();
+        w.setStatusBarColor(BG);
+        w.setNavigationBarColor(BG);
+        int vis = w.getDecorView().getSystemUiVisibility();
+        if (Skin.light()) {
+            vis |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } else {
+            vis &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+        w.getDecorView().setSystemUiVisibility(vis);
     }
 
     private int dp(int v) {
@@ -203,7 +221,7 @@ public class EditorActivity extends Activity {
         tv.setTextSize(12);
         tv.setPadding(dp(9), dp(5), dp(9), dp(5));
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(Color.parseColor("#22262F"));
+        g.setColor(Skin.editorGutter());
         g.setCornerRadius(dp(13));
         tv.setBackground(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

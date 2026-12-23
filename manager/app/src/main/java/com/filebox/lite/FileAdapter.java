@@ -120,7 +120,7 @@ public class FileAdapter extends BaseAdapter {
 
             TextView name = new TextView(ctx);
             name.setTag("name");
-            name.setTextColor(0xFFF2F3F6);
+            name.setTextColor(Skin.textRow());
             name.setTextSize(compact ? 12.5f : 14.5f);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
@@ -129,7 +129,7 @@ public class FileAdapter extends BaseAdapter {
 
             TextView sub = new TextView(ctx);
             sub.setTag("sub");
-            sub.setTextColor(0xFF848A96);
+            sub.setTextColor(Skin.mute());
             sub.setTextSize(compact ? 9 : 11);
             sub.setSingleLine(true);
             sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -185,7 +185,7 @@ public class FileAdapter extends BaseAdapter {
     private GradientDrawable chip(int kind) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(10));
-        g.setColor((TypeIcon.color(kind) & 0x00FFFFFF) | 0x26000000);
+        g.setColor((TypeIcon.color(kind) & 0x00FFFFFF) | (Skin.light() ? 0x22000000 : 0x26000000));
         return g;
     }
 
@@ -196,7 +196,7 @@ public class FileAdapter extends BaseAdapter {
         mask.setCornerRadius(dp(9));
         mask.setColor(0xFFFFFFFF);
         return new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x1FFFFFFF), bg, mask);
+                android.content.res.ColorStateList.valueOf(Skin.ink(0x1F)), bg, mask);
     }
 
     private static class RowBg extends Drawable {
@@ -222,23 +222,24 @@ public class FileAdapter extends BaseAdapter {
             if (sel || hl) {
                 rect.set(b.left + 1, b.top + 2, b.right - 1, b.bottom - 2);
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0x3A4C8DFF);
+                p.setColor(Skin.light() ? Skin.accentA(0x2A) : 0x3A4C8DFF);
                 c.drawRoundRect(rect, r, r, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.2f);
-                p.setColor(sel ? 0x594C8DFF : 0xC66EA8FF);
+                p.setColor(sel ? Skin.accentA(Skin.light() ? 0x88 : 0x59)
+                        : (Skin.light() ? Skin.accentA(0x50) : 0xC66EA8FF));
                 c.drawRoundRect(rect, r, r, p);
                 if (sel) {
                     // 左侧竖条：选中一行时不用看颜色深浅去猜
                     p.setStyle(Paint.Style.FILL);
-                    p.setColor(0xFF6EA8FF);
+                    p.setColor(Skin.accent());
                     rect.set(b.left + 1.5f, b.centerY() - (b.height() - 18) / 2f,
                             b.left + 4.5f, b.centerY() + (b.height() - 18) / 2f);
                     c.drawRoundRect(rect, 2f, 2f, p);
                 }
             } else {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0x0DFFFFFF);
+                p.setColor(Skin.ink(0x0D));
                 c.drawRect((float) (b.left + left), (float) (b.bottom - 1), (float) (b.right - inset), (float) b.bottom, p);
             }
         }
